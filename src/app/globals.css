@@ -1,26 +1,231 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* `ta:` variant → styles that apply only when Tamil is active */
+@custom-variant ta (html[lang="ta"] &);
+
+/* Brand tokens — Forest Green Luxury · Natural · Elegant · Premium
+   #173D32 Forest · #8DBF9F Sage · #F5F2E9 Ivory · #C7D9CB Pale Sage */
+@theme {
+  --color-ink: #173d32;          /* Forest — body text (10.7:1 on Ivory) */
+  --color-ink-soft: #55635c;     /* secondary text (5.6:1 on Ivory) */
+  --color-canvas: #f5f2e9;       /* Ivory — page background */
+
+  --color-cream-50: #fbf9f4;     /* lighter ivory — glass bars, cards */
+  --color-cream-100: #f5f2e9;    /* Ivory — text on Forest */
+  --color-cream-200: #c7d9cb;    /* Pale Sage — soft fills, hovers */
+  --color-cream-300: #8dbf9f;    /* Sage — highlights on Forest (5.8:1) */
+
+  --color-brand-300: #c7d9cb;    /* Pale Sage */
+  --color-brand-400: #8dbf9f;    /* Sage */
+  --color-brand-500: #173d32;    /* Forest — primary buttons, wipe */
+  --color-brand-600: #10302a;    /* Forest hover */
+  --color-brand-700: #0d2821;
+  --color-brand-900: #0a1f19;    /* deepest forest — menu / dark sections */
+
+  --color-sage-600: #3e7a5c;     /* deep sage — Sage accent as text on Ivory (4.5:1) */
+
+  --color-whatsapp: #25d366;
+
+  --shadow-soft: 0 12px 40px -14px rgb(23 61 50 / 0.22);
+  --shadow-glow: 0 10px 32px -10px rgb(23 61 50 / 0.55);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-sora);
+  --font-brand: var(--font-sora);     /* brand name always stays in Sora */
+  --font-sans: var(--font-manrope);
+  --font-tamil: var(--font-noto-tamil);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    overscroll-behavior-y: none;
+  }
+  html[lang="ta"] body {
+    font-family: var(--font-tamil), var(--font-manrope), sans-serif;
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Tamil overrides — unlayered so they beat utility classes */
+html[lang="ta"] .font-display,
+html[lang="ta"] h1,
+html[lang="ta"] h2,
+html[lang="ta"] h3 {
+  font-family: var(--font-tamil), sans-serif;
+  letter-spacing: 0;
+}
+
+/* ───────── Wordmark animation: "squeegee reveal" ─────────
+   1. the name starts foggy (like a misted window)
+   2. a glowing sage squeegee line wipes left → right and leaves it crisp
+   3. tagline words slide up one by one; the dash draws in first
+   4. loop: every 7s the squeegee sweeps again with a white shine, tagline words re-rise
+   5. idle: tiny soap bubbles float up from the name every few seconds
+   6. hover (desktop): Sage underline draws under "Home"                */
+@keyframes wm-fog-out {
+  0%, 70% { opacity: 0.4; filter: blur(3px); }
+  100%    { opacity: 0; filter: blur(6px); }
+}
+@keyframes wm-wipe-in {
+  from { clip-path: inset(-20% 100% -20% 0); }
+  to   { clip-path: inset(-20% -2% -20% 0); }
+}
+@keyframes wm-squeegee {
+  0%   { transform: translateX(-100%); opacity: 0; }
+  8%   { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+@keyframes wm-word-up {
+  from { transform: translateY(115%); }
+  to   { transform: none; }
+}
+@keyframes wm-dash {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes wm-bubble {
+  0%   { transform: translate(0, 0) scale(0.3); opacity: 0; }
+  5%   { opacity: 1; }
+  24%  { transform: translate(5px, -20px) scale(1); opacity: 0; }
+  100% { transform: translate(5px, -20px) scale(1); opacity: 0; }
+}
+
+.wm-fog {
+  animation: wm-fog-out 1.6s ease-out both 0.1s;
+}
+.wm-crisp {
+  animation: wm-wipe-in 1.1s cubic-bezier(0.65, 0, 0.35, 1) both 0.3s;
+}
+.wm-squeegee {
+  animation: wm-squeegee 1.1s cubic-bezier(0.65, 0, 0.35, 1) both 0.3s;
+}
+/* repeat sweeps after the first reveal (every 7s) */
+.wm-squeegee-loop {
+  animation: wm-squeegee 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes wm-shine {
+  from { background-position: 150% 0; }
+  to   { background-position: -50% 0; }
+}
+.wm-shine {
+  color: transparent;
+  background: linear-gradient(100deg, transparent 40%, rgb(255 255 255 / 0.9) 50%, transparent 60%);
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: wm-shine 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.wm-word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.1em 0;
+  margin: -0.1em 0;
+}
+.wm-word {
+  display: inline-block;
+  animation: wm-word-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both calc(var(--wm-base, 1250ms) + var(--j) * 55ms);
+}
+.wm-dash {
+  transform-origin: left;
+  animation: wm-dash 0.5s cubic-bezier(0.7, 0, 0.2, 1) both 1.15s;
+}
+.wm-bubble {
+  animation: wm-bubble 6.5s ease-out infinite calc(var(--b) * 1ms);
+}
+.wm-home::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-sage-600);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s cubic-bezier(0.7, 0, 0.2, 1);
+}
+@media (hover: hover) {
+  .wordmark:hover .wm-home::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+
+/* ───────── Hero intro ───────── */
+@keyframes hero-rise {
+  from { transform: translateY(108%) rotate(2.5deg); }
+  to   { transform: none; }
+}
+@keyframes hero-fade-up {
+  from { opacity: 0; transform: translateY(16px); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes hero-scene-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* each headline line rises out of its own mask */
+.hero-line {
+  display: block;
+  overflow: hidden;
+  padding: 0.06em 0 0.1em;
+  margin: -0.06em 0 -0.1em;
+}
+.hero-line > span {
+  display: inline-block;
+  animation: hero-rise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both calc(var(--d) * 1ms);
+}
+html[lang="ta"] .hero-line {
+  padding: 0.14em 0 0.16em;
+  margin: -0.14em 0 -0.16em;
+}
+.hero-fade {
+  animation: hero-fade-up 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both calc(var(--d) * 1ms);
+}
+.hero-scene {
+  animation: hero-scene-in 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both calc(var(--d) * 1ms);
+}
+
+/* ───────── Hero service chips (3 at a time, swap every 3s) ───────── */
+@keyframes hero-chip-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.92); filter: blur(4px); }
+  to   { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes hero-chip-out {
+  to { opacity: 0; transform: translateY(-8px) scale(0.95); filter: blur(4px); }
+}
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+.hero-chip-in {
+  animation: hero-chip-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both calc(var(--d) * 1ms);
+}
+.hero-chip-out {
+  animation: hero-chip-out 0.32s cubic-bezier(0.5, 0, 0.75, 0) both calc(var(--d) * 1ms);
+}
+.hero-chip-float {
+  animation: hero-float 5s ease-in-out infinite calc(var(--d) * 1ms);
 }
