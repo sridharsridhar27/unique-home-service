@@ -1,19 +1,19 @@
 /** Forest Green Luxury palette for the 3D scene */
 export const C = {
-  forest: "#173d32",
-  forestSoft: "#2b5446",
-  soil: "#244a3e",
-  sage: "#8dbf9f",
-  deepSage: "#3e7a5c",
-  pale: "#c7d9cb",
-  ivory: "#f5f2e9",
-  wall: "#fbf9f4",
-  glow: "#ffe7b3",
-  lawn: "#74a684",
-  concrete: "#dfe6df",
-  water: "#5fa38a",
-  waterLight: "#d4ece1",
-  sludge: "#2f5a4b",
+  forest: "#123329",
+  forestSoft: "#264d40",
+  soil: "#1e3f35",
+  sage: "#93c5a5",
+  deepSage: "#367054",
+  pale: "#cadcd0",
+  ivory: "#f6f2e8",
+  wall: "#fcfaf5",
+  glow: "#ffdfa0",
+  lawn: "#75a886",
+  concrete: "#e3eae3",
+  water: "#58a288",
+  waterLight: "#daf1e6",
+  sludge: "#295244",
 } as const;
 
 export const DEG = Math.PI / 180;
@@ -21,6 +21,7 @@ export const DEG = Math.PI / 180;
 /** Pie-slice cut-away in the island that reveals the sump & septic tank (model-space angles) */
 export const CUT_START = 34 * DEG;
 export const CUT_END = 118 * DEG;
+export const CUT_SPAN = CUT_END - CUT_START;
 
 /** Island dimensions */
 export const ISLAND = {
@@ -38,3 +39,4 @@ export function polar(r: number, theta: number, y: number): [number, number, num
 /** Sump sits directly under the overhead tank so the pipe story reads clearly */
 export const SUMP_POS = polar(1.6, 98 * DEG, 0);
 export const SEPTIC_THETA = 56 * DEG;
+export const SEPTIC_POS = polar(1.48, SEPTIC_THETA, 0);

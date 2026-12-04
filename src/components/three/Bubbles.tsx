@@ -4,7 +4,15 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-type Bubble = { x: number; z: number; y: number; speed: number; r: number; phase: number };
+type Bubble = {
+  x: number;
+  z: number;
+  y: number;
+  speed: number;
+  r: number;
+  phase: number;
+  driftRate: number;
+};
 
 /** Small seeded PRNG so the bubble layout is the same on every load (and render stays pure) */
 function mulberry32(seed: number) {
@@ -29,6 +37,7 @@ function makeBubbles(count: number): Bubble[] {
       speed: 0.16 + rnd() * 0.28,
       r: 0.08 + rnd() * 0.13,
       phase: rnd() * Math.PI * 2,
+      driftRate: 0.75 + rnd() * 0.5,
     };
   });
 }
@@ -49,23 +58,29 @@ const fragmentShader = /* glsl */ `
   uniform float uTime;
   varying vec3 vNormal;
   varying vec3 vView;
+
   void main() {
     vec3 n = normalize(vNormal);
     vec3 v = normalize(vView);
     float facing = clamp(dot(n, v), 0.0, 1.0);
-    float rim = pow(1.0 - facing, 2.2);
+    float fresnel = pow(1.0 - facing, 2.35);
 
-    // thin-film rainbow, gently shifting over time, pulled towards the sage palette
-    vec3 film = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + rim * 1.4 + uTime * 0.04));
-    vec3 sage = vec3(0.55, 0.75, 0.62);
-    vec3 col = mix(vec3(1.0), mix(film, sage, 0.35), 0.6);
+    // Thin-film interference band gently drifting over time and harmonized with sage
+    float filmPhase = fresnel * 1.55 + facing * 0.25 + uTime * 0.045;
+    vec3 film = 0.5 + 0.5 * cos(6.2831853 * (vec3(0.04, 0.34, 0.64) + filmPhase));
+    vec3 sageTint = vec3(0.56, 0.76, 0.64);
+    vec3 iridescent = mix(film, sageTint, 0.34);
+    vec3 col = mix(vec3(0.98, 1.0, 0.99), iridescent, clamp(fresnel * 1.15 + 0.18, 0.0, 0.85));
 
-    // studio highlight
-    vec3 l = normalize(vec3(0.45, 0.8, 0.55));
-    float spec = pow(max(dot(reflect(-l, n), v), 0.0), 48.0);
+    // Primary studio softbox highlight + subtle secondary fill reflection
+    vec3 keyLight = normalize(vec3(0.45, 0.82, 0.52));
+    vec3 fillLight = normalize(vec3(-0.65, 0.35, -0.45));
+    float keySpec = pow(max(dot(reflect(-keyLight, n), v), 0.0), 56.0);
+    float fillSpec = pow(max(dot(reflect(-fillLight, n), v), 0.0), 24.0) * 0.22;
+    float spec = keySpec + fillSpec;
 
-    float alpha = clamp(rim * 0.9 + 0.05 + spec, 0.0, 0.95);
-    gl_FragColor = vec4(col + spec, alpha);
+    float alpha = clamp(fresnel * 0.88 + 0.045 + spec * 0.85, 0.0, 0.94);
+    gl_FragColor = vec4(col + vec3(spec), alpha);
   }
 `;
 
@@ -82,23 +97,30 @@ export default function Bubbles({ count, frozen = false }: { count: number; froz
   useFrame((state, delta) => {
     const mesh = meshRef.current;
     if (!mesh) return;
-    if (!data.current) data.current = makeBubbles(count);
+    if (!data.current || data.current.length !== count) {
+      data.current = makeBubbles(count);
+    }
     const t = state.clock.elapsedTime;
     if (matRef.current) matRef.current.uniforms.uTime.value = t;
 
+    const dt = Math.min(delta, 0.05);
     data.current.forEach((b, i) => {
       if (!frozen) {
-        b.y += b.speed * Math.min(delta, 0.05);
+        b.y += b.speed * dt;
         if (b.y > TOP) b.y = 0.15;
       }
       const life = b.y / TOP;
       const fade = Math.max(0.001, Math.min(1, life * 6, (1 - life) * 5));
-      dummy.position.set(
-        b.x + Math.sin(t * 0.8 + b.phase) * 0.12,
-        b.y + 0.15,
-        b.z + Math.cos(t * 0.6 + b.phase) * 0.12
-      );
-      dummy.scale.setScalar(b.r * fade);
+      const swayX = Math.sin(t * 0.85 * b.driftRate + b.phase) * 0.12;
+      const swayZ = Math.cos(t * 0.65 * b.driftRate + b.phase * 1.15) * 0.12;
+
+      // Subtle buoyant stretch along Y with volume-preserving XZ
+      const wobble = frozen ? 0 : Math.sin(t * 2.2 + b.phase) * 0.04;
+      const scaleXZ = b.r * fade * (1 - wobble * 0.5);
+      const scaleY = b.r * fade * (1 + wobble);
+
+      dummy.position.set(b.x + swayX, b.y + 0.15, b.z + swayZ);
+      dummy.scale.set(scaleXZ, scaleY, scaleXZ);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     });
@@ -107,7 +129,7 @@ export default function Bubbles({ count, frozen = false }: { count: number; froz
 
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled={false}>
-      <sphereGeometry args={[1, 32, 24]} />
+      <sphereGeometry args={[1, 36, 28]} />
       <shaderMaterial
         ref={matRef}
         vertexShader={vertexShader}
