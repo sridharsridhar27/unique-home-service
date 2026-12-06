@@ -47,7 +47,7 @@ export default function Wordmark({ inverted = false, collapsed = false, classNam
   return (
     <span className={cn("wordmark flex min-w-0 flex-col", className)}>
       {/* ── Name: foggy → squeegee wipes it crisp ── */}
-      <span className="relative inline-flex self-start whitespace-nowrap font-brand text-[17px] font-extrabold leading-6 tracking-tight sm:text-lg">
+      <span className="relative inline-flex self-start whitespace-nowrap font-brand text-[15px] font-extrabold leading-6 tracking-tight min-[360px]:text-[17px] sm:text-lg">
         <span className="sr-only">{SITE.name}</span>
 
         {/* misted copy underneath (first reveal only) */}

@@ -1,38 +1,56 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useLenis } from "lenis/react";
-import { ArrowUpRight, Clock, MapPin, Menu, Phone, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Clock, MapPin, Menu, Phone, X } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import LanguageToggle from "@/components/ui/LanguageToggle";
 import Wordmark from "@/components/ui/Wordmark";
-import { NAV_SECTIONS, SITE, whatsappLink, type SectionId } from "@/lib/site";
+import { SERVICE_ICON } from "@/components/services/icons";
+import {
+  CLEANING_PATH,
+  NAV_ITEMS,
+  SERVICE_IDS,
+  SITE,
+  TECH_PATH,
+  TECH_SERVICE_IDS,
+  serviceAnchor,
+  whatsappLink,
+  type NavItem,
+  type SectionId,
+  type ServiceId,
+} from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const MENU_ORIGIN = "calc(100% - 2.25rem) 2.75rem"; // circle reveal starts at the menu button
+
+/** the services listed under "Cleaning Services" / "Technical Services" (hover on desktop, expand on phones) */
+const SUB_LINKS: Partial<Record<NavItem["id"], { id: ServiceId; href: string }[]>> = {
+  cleaning: SERVICE_IDS.map((id) => ({ id, href: `${CLEANING_PATH}#${serviceAnchor(id)}` })),
+  technical: TECH_SERVICE_IDS.map((id) => ({ id, href: `${TECH_PATH}#${id}` })),
+};
 
 export default function Navbar() {
   const { t } = useLanguage();
   const lenis = useLenis();
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
+  // phones: which service list is expanded in the full-screen menu
+  const [expanded, setExpanded] = useState<NavItem["id"] | null>(null);
+  const pathname = usePathname();
+  const onHome = pathname === "/";
 
-  // Glass background after scrolling + hide on scroll down / show on scroll up
+  // Glass background after scrolling
   useEffect(() => {
-    let lastY = window.scrollY;
     let ticking = false;
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(() => {
-        const y = window.scrollY;
-        setScrolled(y > 24);
-        if (Math.abs(y - lastY) > 8) {
-          setHidden(y > lastY && y > 320);
-          lastY = y;
-        }
+        setScrolled(window.scrollY > 24);
         ticking = false;
       });
     };
@@ -54,6 +72,27 @@ export default function Navbar() {
       window.removeEventListener("keydown", onKey);
     };
   }, [open, lenis]);
+
+  const leavePage = () => setOpen(false);
+
+  // About / Gallery smooth-scroll on the home page (normal navigation from other pages);
+  // Cleaning / Technical open their own pages
+  const hrefOf = (item: NavItem) => ("section" in item ? (onHome ? `#${item.section}` : `/#${item.section}`) : item.href);
+  const onItemClick = (e: React.MouseEvent, item: NavItem) => {
+    if (!("section" in item) || !onHome) return leavePage();
+    e.preventDefault();
+    goTo(item.section);
+  };
+  const isActive = (item: NavItem) => !("section" in item) && pathname === item.href;
+  // a service link for the page we're already on: just change the #hash so the page
+  // reacts (switches the service and scrolls to it) instead of a router navigation
+  const onSubClick = (e: React.MouseEvent, href: string) => {
+    const [path, hash] = href.split("#");
+    if (path !== pathname || !hash) return;
+    e.preventDefault();
+    if (window.location.hash === `#${hash}`) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    else window.location.hash = hash;
+  };
 
   // Auto-close the menu when resized to full desktop
   useEffect(() => {
@@ -80,47 +119,100 @@ export default function Navbar() {
   return (
     <>
       <header
-        className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-transform duration-500 ease-out",
-          hidden && !open && "-translate-y-[120%]"
-        )}
+        // always visible: the navbar stays fixed on top while scrolling
+        className="fixed inset-x-0 top-0 z-50"
       >
         <div className="mx-auto max-w-7xl px-3 pt-3 md:px-6 md:pt-4">
           <nav
             className={cn(
-              "flex h-16 items-center justify-between gap-3 rounded-2xl px-2 transition-[background-color,box-shadow] duration-500 sm:px-3",
+              "relative flex h-16 items-center justify-between gap-3 rounded-2xl px-2 transition-[background-color,box-shadow] duration-500 sm:px-3",
               scrolled && !open ? "bg-cream-50/85 shadow-soft ring-1 ring-brand-500/10 backdrop-blur-xl" : "bg-transparent"
             )}
           >
             {/* ── Brand wordmark ── */}
-            <a
-              href="#top"
+            <Link
+              href="/"
               aria-label={SITE.name}
               onClick={(e) => {
+                if (!onHome) return leavePage();
                 e.preventDefault();
                 goTo("top");
               }}
               className="flex min-w-0 items-center"
             >
               <Wordmark collapsed={scrolled && !open} />
-            </a>
+            </Link>
 
             {/* ── Desktop links (≥1280px) ── */}
             <ul className="hidden items-center gap-1 xl:flex">
-              {NAV_SECTIONS.map((id) => (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      goTo(id);
-                    }}
-                    className="flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium leading-none text-ink-soft transition-colors hover:bg-cream-200/70 hover:text-brand-500 ta:px-3 ta:text-[13px]"
-                  >
-                    {t.nav[id]}
-                  </a>
-                </li>
-              ))}
+              {NAV_ITEMS.map((item) => {
+                const subs = SUB_LINKS[item.id];
+                return (
+                  <li key={item.id} className="group/nav relative">
+                    <Link
+                      href={hrefOf(item)}
+                      onClick={(e) => onItemClick(e, item)}
+                      aria-current={isActive(item) ? "page" : undefined}
+                      aria-haspopup={subs ? "true" : undefined}
+                      className={cn(
+                        "flex h-10 items-center gap-1 whitespace-nowrap rounded-full px-4 text-sm font-medium leading-none transition-colors ta:px-3 ta:text-[13px]",
+                        subs && "pr-3 ta:pr-2",
+                        isActive(item)
+                          ? "bg-cream-200/80 text-brand-500"
+                          : "text-ink-soft hover:bg-cream-200/70 hover:text-brand-500 group-hover/nav:bg-cream-200/70 group-hover/nav:text-brand-500"
+                      )}
+                    >
+                      {t.nav[item.id]}
+                      {subs && (
+                        <ChevronDown className="size-3.5 opacity-60 transition-transform duration-300 group-hover/nav:rotate-180 group-focus-within/nav:rotate-180" />
+                      )}
+                    </Link>
+
+                    {/* hover dropdown with every service in this group */}
+                    {subs && (
+                      <div
+                        className={cn(
+                          "invisible absolute left-1/2 top-full -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-all duration-300 ease-out",
+                          "group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100",
+                          "group-focus-within/nav:visible group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
+                        )}
+                      >
+                        <ul
+                          className={cn(
+                            "grid gap-0.5 rounded-[22px] bg-cream-50 p-2 shadow-[0_24px_60px_-20px_rgb(10_31_25/0.45)] ring-1 ring-brand-500/10",
+                            subs.length > 6 ? "w-[460px] grid-cols-2" : "w-[260px] grid-cols-1"
+                          )}
+                        >
+                          {subs.map((sub, k) => {
+                            const Icon = SERVICE_ICON[sub.id];
+                            return (
+                              <li
+                                key={sub.id}
+                                className="translate-y-1 opacity-0 transition-all duration-300 group-hover/nav:translate-y-0 group-hover/nav:opacity-100 group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
+                                style={{ transitionDelay: `${40 + k * 30}ms` }}
+                              >
+                                <Link
+                                  href={sub.href}
+                                  onClick={(e) => {
+                                    (e.currentTarget as HTMLElement).blur();
+                                    onSubClick(e, sub.href);
+                                  }}
+                                  className="group/sub flex items-center gap-2.5 rounded-xl px-2 py-2 text-[13.5px] font-semibold text-ink transition-colors hover:bg-cream-200/70 ta:text-[12.5px]"
+                                >
+                                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-cream-200/70 text-brand-500 transition-colors group-hover/sub:bg-brand-500 group-hover/sub:text-cream-100">
+                                    <Icon className="size-4" />
+                                  </span>
+                                  <span className="min-w-0 leading-tight">{t.serviceNames[sub.id]}</span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
 
             {/* ── Right side actions ── */}
@@ -174,28 +266,87 @@ export default function Navbar() {
 
         <div className="relative mx-auto flex h-full max-w-xl flex-col overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-28">
           <ul>
-            {NAV_SECTIONS.map((id, i) => (
-              <li key={id} className="overflow-hidden">
-                <a
-                  href={`#${id}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    goTo(id);
-                  }}
-                  className={cn(
-                    "group flex items-center gap-4 border-b border-ink/10 py-[1.1rem] transition-all duration-700 ease-out",
-                    open ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
-                  )}
+            {NAV_ITEMS.map((item, i) => {
+              const subs = SUB_LINKS[item.id];
+              const isOpen = expanded === item.id;
+              return (
+                <li
+                  key={item.id}
+                  className={cn("overflow-hidden border-b border-ink/10 transition-all duration-700 ease-out", open ? "translate-y-0 opacity-100" : "translate-y-full opacity-0")}
                   style={{ transitionDelay: open ? `${200 + i * 70}ms` : "0ms" }}
                 >
-                  <span className="w-6 shrink-0 font-brand text-xs font-semibold text-sage-600">0{i + 1}</span>
-                  <span className="min-w-0 flex-1 font-display text-[28px] font-semibold leading-tight tracking-tight transition-colors group-hover:text-sage-600 group-active:text-sage-600 ta:text-2xl">
-                    {t.nav[id]}
-                  </span>
-                  <ArrowUpRight className="size-5 shrink-0 text-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sage-600 group-active:text-sage-600" />
-                </a>
-              </li>
-            ))}
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={hrefOf(item)}
+                      onClick={(e) => onItemClick(e, item)}
+                      aria-current={isActive(item) ? "page" : undefined}
+                      className="group flex min-w-0 flex-1 items-center gap-4 py-[1.1rem]"
+                    >
+                      <span className="w-6 shrink-0 font-brand text-xs font-semibold text-sage-600">0{i + 1}</span>
+                      <span
+                        className={cn(
+                          "min-w-0 flex-1 font-display text-[28px] font-semibold leading-tight tracking-tight transition-colors group-hover:text-sage-600 group-active:text-sage-600 ta:text-2xl",
+                          isActive(item) && "text-sage-600"
+                        )}
+                      >
+                        {t.nav[item.id]}
+                      </span>
+                      {!subs && (
+                        <ArrowUpRight className="size-5 shrink-0 text-ink/30 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sage-600 group-active:text-sage-600" />
+                      )}
+                    </Link>
+                    {subs && (
+                      <button
+                        type="button"
+                        onClick={() => setExpanded(isOpen ? null : item.id)}
+                        aria-expanded={isOpen}
+                        aria-label={t.nav[item.id]}
+                        className={cn(
+                          "grid size-9 shrink-0 place-items-center rounded-full transition-all duration-300",
+                          isOpen ? "rotate-180 bg-brand-500 text-cream-100" : "bg-cream-200/70 text-ink/60"
+                        )}
+                      >
+                        <ChevronDown className="size-4" />
+                      </button>
+                    )}
+                  </div>
+                  {subs && (
+                    <div
+                      inert={!isOpen}
+                      className={cn(
+                        "grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      )}
+                    >
+                      <div className="overflow-hidden">
+                        <ul className="grid grid-cols-2 gap-1.5 pb-4">
+                          {subs.map((sub) => {
+                            const Icon = SERVICE_ICON[sub.id];
+                            return (
+                              <li key={sub.id}>
+                                <Link
+                                  href={sub.href}
+                                  onClick={(e) => {
+                                    leavePage();
+                                    onSubClick(e, sub.href);
+                                  }}
+                                  className="flex h-full min-h-12 items-center gap-2.5 rounded-xl bg-white/70 px-3 py-2 text-[13px] font-semibold leading-tight text-ink ring-1 ring-brand-500/10 active:bg-cream-200 ta:text-[12px]"
+                                >
+                                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-cream-200/70 text-brand-500">
+                                    <Icon className="size-3.5" />
+                                  </span>
+                                  <span className="min-w-0">{t.serviceNames[sub.id]}</span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
           <div

@@ -1,0 +1,88 @@
+"use client";
+
+import Image from "next/image";
+import { useState, type ComponentType, type CSSProperties } from "react";
+import { cn } from "@/lib/utils";
+
+/*
+ * The two stacked layers of a before / after wipe.
+ *
+ *  Real photos (optional): put them in /public/services/ as
+ *      <id>-after.webp   (clean)
+ *      <id>-before.webp  (dirty)
+ *  e.g. house-after.webp + house-before.webp.
+ *  The illustration is always drawn underneath; the photos fade in on top only when BOTH
+ *  have loaded. If a file is missing, the illustration simply stays — nothing breaks.
+ */
+const STAR = "M0 -14 C2 -4 4 -2 14 0 C4 2 2 4 0 14 C-2 4 -4 2 -14 0 C-4 -2 -2 -4 0 -14Z";
+// sparkle positions over a photo: [left %, top %, size px, delay s]
+const SPARKS = [
+  [22, 24, 26, 0], [70, 18, 20, 0.6], [48, 58, 30, 1.1], [82, 66, 22, 0.3], [14, 74, 20, 1.6], [60, 36, 16, 2],
+] as const;
+
+export const photoPath = (id: string, kind: "before" | "after") => `/services/${id}-${kind}.webp`;
+
+type Props = {
+  id: string;
+  Scene: ComponentType<{ dirty?: boolean }>;
+  /** responsive image sizes hint for next/image */
+  sizes?: string;
+};
+
+export default function WipeLayers({ id, Scene, sizes = "(min-width: 1024px) 60vw, 100vw" }: Props) {
+  const [loaded, setLoaded] = useState({ before: false, after: false });
+  const [failed, setFailed] = useState(false);
+  const ready = loaded.before && loaded.after && !failed;
+
+  const photo = (kind: "before" | "after") => (
+    <Image
+      src={photoPath(id, kind)}
+      alt=""
+      fill
+      draggable={false}
+      sizes={sizes}
+      className={cn(
+        "pointer-events-none select-none object-cover transition-opacity duration-700",
+        ready ? "opacity-100" : "opacity-0"
+      )}
+      onLoad={() => setLoaded((l) => ({ ...l, [kind]: true }))}
+      onError={() => setFailed(true)}
+    />
+  );
+
+  return (
+    <>
+      {/* clean (after) */}
+      <div className="absolute inset-0">
+        <div className={cn("absolute inset-0 transition-opacity duration-700", ready && "opacity-0")}>
+          <Scene />
+        </div>
+        {!failed && photo("after")}
+        {/* once spotless: a light glint sweeps across the photo + sparkles twinkle */}
+        {ready && (
+          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="svc-photo-glint absolute inset-y-0 -left-1/3 w-1/3" />
+            {SPARKS.map(([x, y, size, delay], i) => (
+              <svg
+                key={i}
+                viewBox="-16 -16 32 32"
+                className="svc-spark absolute"
+                style={{ left: `${x}%`, top: `${y}%`, width: size, height: size, "--sd": `${delay}s` } as CSSProperties}
+              >
+                <path d={STAR} fill="#fff" />
+              </svg>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* dirty (before), clipped by --wipe */}
+      <div className="svc-dirty absolute inset-0">
+        <div className={cn("svc-dirty-art absolute inset-0 transition-opacity duration-700", ready && "opacity-0")}>
+          <Scene dirty />
+        </div>
+        {!failed && photo("before")}
+      </div>
+    </>
+  );
+}

@@ -1,10 +1,16 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
+import type { ServiceId } from "@/lib/site";
 import Underground from "./Underground";
+import Interior, { Cctv } from "./Interior";
+import { Fade, Halo, Lift, Particles, hash } from "./Fx";
+import { TOUR } from "./tour";
+import PowerToHome, { PoweredGlow, usePoweredEmissive, type PowerState } from "./Power";
+import { CleaningCart, GardenCleanup, SepticCleaning, SumpCleaning, TankCleaning } from "./CleaningFx";
 import { C, DEG, ISLAND, SUMP_POS, polar } from "./palette";
 
 export { C } from "./palette";
@@ -17,13 +23,20 @@ function ModernWindow({
   width = 0.56,
   height = 0.88,
   panes = 2,
+  power,
+  delay = 0,
 }: {
   position: [number, number, number];
   rotation?: number;
   width?: number;
   height?: number;
   panes?: number;
+  /** electrical tour: follows the house power-up sequence */
+  power?: RefObject<PowerState>;
+  delay?: number;
 }) {
+  const backing = useRef<THREE.MeshStandardMaterial>(null);
+  usePoweredEmissive(backing, power, 0.65, delay);
   const frameThickness = 0.032;
   const glassW = width - frameThickness * 2;
   const glassH = height - frameThickness * 2;
@@ -40,6 +53,7 @@ function ModernWindow({
       <mesh position={[0, 0, 0.008]}>
         <boxGeometry args={[glassW, glassH, 0.02]} />
         <meshStandardMaterial
+          ref={backing}
           color={C.glow}
           emissive={C.glow}
           emissiveIntensity={0.65}
@@ -81,7 +95,17 @@ function ModernWindow({
 }
 
 /** Architectural wall sconce with warm up/down glow */
-function WallSconce({ position }: { position: [number, number, number] }) {
+function WallSconce({
+  position,
+  power,
+  delay = 0,
+}: {
+  position: [number, number, number];
+  power?: RefObject<PowerState>;
+  delay?: number;
+}) {
+  const glow = useRef<THREE.MeshStandardMaterial>(null);
+  usePoweredEmissive(glow, power, 1.2, delay);
   return (
     <group position={position}>
       <mesh>
@@ -91,6 +115,7 @@ function WallSconce({ position }: { position: [number, number, number] }) {
       <mesh position={[0, 0, 0.015]}>
         <boxGeometry args={[0.032, 0.15, 0.032]} />
         <meshStandardMaterial
+          ref={glow}
           color={C.glow}
           emissive={C.glow}
           emissiveIntensity={1.2}
@@ -287,7 +312,17 @@ function ModernScreen() {
 }
 
 /** Low-voltage architectural path bollard light */
-function PathBollard({ position }: { position: [number, number, number] }) {
+function PathBollard({
+  position,
+  power,
+  delay = 0,
+}: {
+  position: [number, number, number];
+  power?: RefObject<PowerState>;
+  delay?: number;
+}) {
+  const glow = useRef<THREE.MeshStandardMaterial>(null);
+  usePoweredEmissive(glow, power, 1.1, delay);
   return (
     <group position={position}>
       <mesh position={[0, 0.09, 0]}>
@@ -297,6 +332,7 @@ function PathBollard({ position }: { position: [number, number, number] }) {
       <mesh position={[0, 0.16, 0]}>
         <cylinderGeometry args={[0.022, 0.022, 0.025, 14]} />
         <meshStandardMaterial
+          ref={glow}
           color={C.glow}
           emissive={C.glow}
           emissiveIntensity={1.1}
@@ -395,9 +431,56 @@ function Glint({
   );
 }
 
+/** Garden cleaning: a small sprinkler that sprays arcs of water */
+function Sprinkler({ on }: { on: boolean }) {
+  return (
+    <group position={[-1.45, 0.05, -0.98]}>
+      <mesh position={[0, 0.04, 0]}>
+        <cylinderGeometry args={[0.022, 0.03, 0.08, 12]} />
+        <meshStandardMaterial color={C.forest} metalness={0.4} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, 0.085, 0]}>
+        <sphereGeometry args={[0.02, 12, 12]} />
+        <meshStandardMaterial color={C.pale} metalness={0.5} roughness={0.25} />
+      </mesh>
+      <Particles
+        on={on}
+        count={46}
+        life={1.1}
+        size={0.02}
+        color={C.waterLight}
+        glow
+        path={(k, i) => {
+          const a = hash(i) * Math.PI * 2;
+          const reach = 0.35 + hash(i + 9) * 0.3;
+          return [Math.cos(a) * k * reach, 0.09 + 4 * k * (1 - k) * 0.32, Math.sin(a) * k * reach];
+        }}
+      />
+    </group>
+  );
+}
+
 /* ───────────── Premium Modern Home ───────────── */
 
-export default function CleanHome() {
+type HomeProps = {
+  /** lift the roof + turn the outer walls to glass so the rooms show */
+  open?: boolean;
+  /** the service the tour is featuring right now */
+  activeId?: ServiceId | null;
+};
+
+export default function CleanHome({ open = false, activeId = null }: HomeProps) {
+  const stop = TOUR.find((s) => s.id === activeId);
+
+  // Electrical tour: shared "power" state that every light in the scene follows
+  const power = useRef<PowerState>({ on: false, t0: 0 });
+  const electricalOn = activeId === "electrical";
+  useFrame(({ clock }) => {
+    if (power.current.on !== electricalOn) {
+      power.current.on = electricalOn;
+      power.current.t0 = clock.elapsedTime;
+    }
+  });
   // Architectural floating concrete pavers
   const pavers: [number, number, number][] = [
     [-0.22, 1.12, 0.04],
@@ -432,8 +515,8 @@ export default function CleanHome() {
       ))}
 
       {/* Path bollard lights */}
-      <PathBollard position={[-0.5, 0.05, 1.28]} />
-      <PathBollard position={[0.06, 0.05, 1.66]} />
+      <PathBollard position={[-0.5, 0.05, 1.28]} power={power} delay={0.12} />
+      <PathBollard position={[0.06, 0.05, 1.66]} power={power} delay={0.2} />
 
       {/* ─── Contemporary Multi-Volume Residence ─── */}
       <group position={[-0.25, 0.05, -0.15]}>
@@ -447,6 +530,8 @@ export default function CleanHome() {
           <meshStandardMaterial color={C.ivory} roughness={0.5} />
         </RoundedBox>
 
+        {/* ── Outer shell: turns to glass when the tour opens the house ── */}
+        <Fade open={open} amount={0}>
         {/* Main living pavilion (Left/Center volume) */}
         <RoundedBox args={[1.36, 1.32, 1.54]} radius={0.025} smoothness={4} position={[-0.28, 0.76, 0]}>
           <meshStandardMaterial color={C.wall} roughness={0.45} />
@@ -465,6 +550,10 @@ export default function CleanHome() {
           </mesh>
         ))}
 
+        </Fade>
+
+        {/* ── Roofs: lift off and fade when the house opens ── */}
+        <Lift open={open} height={1.1}>
         {/* Cantilevered flat roof slab — Main pavilion */}
         <RoundedBox args={[1.64, 0.11, 1.84]} radius={0.02} smoothness={3} position={[-0.32, 1.46, 0.06]}>
           <meshStandardMaterial color={C.forest} roughness={0.38} metalness={0.2} />
@@ -474,15 +563,7 @@ export default function CleanHome() {
           <boxGeometry args={[1.56, 0.012, 1.76]} />
           <meshStandardMaterial color={C.pale} roughness={0.5} />
         </mesh>
-        <mesh position={[-0.32, 1.4, 0.91]}>
-          <boxGeometry args={[1.48, 0.014, 0.018]} />
-          <meshStandardMaterial
-            color={C.glow}
-            emissive={C.glow}
-            emissiveIntensity={0.95}
-            toneMapped={false}
-          />
-        </mesh>
+        <PoweredGlow power={power} delay={0.45} base={0.95} position={[-0.32, 1.4, 0.91]} size={[1.48, 0.014, 0.018]} />
 
         {/* Cantilevered upper roof slab — Right wing */}
         <RoundedBox args={[0.96, 0.1, 1.66]} radius={0.02} smoothness={3} position={[0.66, 1.68, -0.02]}>
@@ -495,6 +576,10 @@ export default function CleanHome() {
           <meshStandardMaterial color={C.forestSoft} roughness={0.4} metalness={0.3} />
         </mesh>
 
+        </Lift>
+
+        {/* ── Front + right facades: fade with the shell ── */}
+        <Fade open={open} amount={0}>
         {/* Modern Pivot Front Door + Vertical Pull Handle */}
         <group position={[-0.18, 0.56, 0.775]}>
           {/* Dark architectural door surround */}
@@ -515,23 +600,15 @@ export default function CleanHome() {
         </group>
 
         {/* Flanking architectural sconces */}
-        <WallSconce position={[-0.54, 0.78, 0.79]} />
-        <WallSconce position={[0.18, 0.78, 0.79]} />
+        <WallSconce position={[-0.54, 0.78, 0.79]} power={power} delay={0.3} />
+        <WallSconce position={[0.18, 0.78, 0.79]} power={power} delay={0.36} />
 
         {/* Cantilevered entrance canopy */}
         <RoundedBox args={[0.88, 0.055, 0.38]} radius={0.015} smoothness={3} position={[-0.18, 1.09, 0.92]}>
           <meshStandardMaterial color={C.forest} roughness={0.38} metalness={0.25} />
         </RoundedBox>
         {/* Under-canopy downlight */}
-        <mesh position={[-0.18, 1.06, 0.92]}>
-          <boxGeometry args={[0.46, 0.01, 0.06]} />
-          <meshStandardMaterial
-            color={C.glow}
-            emissive={C.glow}
-            emissiveIntensity={0.85}
-            toneMapped={false}
-          />
-        </mesh>
+        <PoweredGlow power={power} delay={0.4} base={0.85} position={[-0.18, 1.06, 0.92]} size={[0.46, 0.01, 0.06]} />
 
         {/* Minimalist entrance mat */}
         <mesh position={[-0.18, 0.065, 1.0]}>
@@ -540,21 +617,32 @@ export default function CleanHome() {
         </mesh>
 
         {/* Floor-to-ceiling & panoramic modern windows */}
-        <ModernWindow position={[-0.72, 0.72, 0.78]} width={0.44} height={0.96} panes={2} />
-        <ModernWindow position={[0.64, 0.98, 0.685]} width={0.48} height={0.78} panes={2} />
+        <ModernWindow position={[-0.72, 0.72, 0.78]} width={0.44} height={0.96} panes={2} power={power} delay={0.6} />
+        <ModernWindow position={[0.64, 0.98, 0.685]} width={0.48} height={0.78} panes={2} power={power} delay={0.72} />
         <ModernWindow
           position={[1.03, 0.86, -0.04]}
           rotation={Math.PI / 2}
           width={0.92}
           height={0.94}
           panes={3}
+          power={power}
+          delay={0.84}
         />
+        </Fade>
+
+        {/* Rooms + 9 technical appliances (shown when open) */}
+        <Interior open={open} activeId={activeId} />
+        {/* CCTV on the outside corner of the wing */}
+        <Cctv on={activeId === "cctv"} />
+
         <ModernWindow
           position={[-0.97, 0.76, 0.02]}
           rotation={-Math.PI / 2}
           width={0.86}
           height={0.88}
           panes={3}
+          power={power}
+          delay={0.55}
         />
       </group>
 
@@ -567,13 +655,29 @@ export default function CleanHome() {
       {/* Modern landscaping */}
       <ModernScreen />
       <Flowers />
-      <Tree position={[-1.68, 0.05, 0.55]} />
+      <Tree position={[-1.0, 0.05, 1.82]} scale={0.9} />
       <Tree position={[-1.3, 0.05, -1.35]} scale={0.85} />
       <Tree position={polar(1.85, 140 * DEG, 0.05)} scale={0.7} />
       <Bush position={[-0.88, 0.16, 0.94]} />
       <Bush position={[0.74, 0.14, 0.86]} color={C.pale} r={0.15} />
       <Bush position={[0.96, 0.12, 0.62]} r={0.11} />
       <Bush position={[-1.25, 0.13, -0.55]} color={C.pale} r={0.13} />
+
+      {/* Electrical: pole + service wire + smart meter / DB on the left wall */}
+      <PowerToHome on={electricalOn} power={power} />
+
+      {/* Outdoor cleaning stories */}
+      <Sprinkler on={activeId === "garden"} />
+      <GardenCleanup on={activeId === "garden"} />
+      <TankCleaning on={activeId === "waterTank"} />
+      <SumpCleaning on={activeId === "sump"} />
+      <SepticCleaning on={activeId === "septic"} />
+      <CleaningCart />
+
+      {/* Highlight around the service the tour is featuring */}
+      {TOUR.filter((s) => s.id !== "house").map((s) => (
+        <Halo key={s.id} position={s.target} radius={s.fit * 0.62} on={stop?.id === s.id} />
+      ))}
 
       {/* Sparkle glints — "spotless" */}
       <Glint position={[-0.96, 1.18, 0.74]} phase={0} />

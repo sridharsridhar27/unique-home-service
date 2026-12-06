@@ -7,11 +7,43 @@ export const SITE = {
     "https://www.google.com/maps/search/?api=1&query=Unique+Home+Service+Pudupet+Road+Tirupattur",
 } as const;
 
-export const NAV_SECTIONS = ["services", "process", "why-us", "areas", "reviews"] as const;
-export type SectionId = (typeof NAV_SECTIONS)[number];
+/** Sections on the home page that the navbar scrolls to */
+export const HOME_SECTIONS = ["about", "gallery"] as const;
+export type SectionId = (typeof HOME_SECTIONS)[number];
 
+/** Cleaning services */
 export const SERVICE_IDS = ["house", "bathroom", "garden", "waterTank", "sump", "septic"] as const;
-export type ServiceId = (typeof SERVICE_IDS)[number];
+/** Technical services */
+export const TECH_SERVICE_IDS = [
+  "electrical",
+  "plumbing",
+  "acRo",
+  "washingMachine",
+  "fridge",
+  "gasStove",
+  "chimney",
+  "cctv",
+  "laptop",
+] as const;
+export const ALL_SERVICE_IDS = [...SERVICE_IDS, ...TECH_SERVICE_IDS] as const;
+export type ServiceId = (typeof ALL_SERVICE_IDS)[number];
+
+/** Dedicated page for the cleaning services */
+export const CLEANING_PATH = "/services/cleaning";
+/** Dedicated page for the technical services */
+export const TECH_PATH = "/services/technical";
+export const serviceAnchor = (id: string) => `service-${id}`;
 
 export const whatsappLink = (message: string) =>
   `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(message)}`;
+
+/** Navbar items, in order: About · Cleaning services · Technical services · Gallery */
+export type NavItem =
+  | { id: "about" | "gallery"; section: SectionId }
+  | { id: "cleaning" | "technical"; href: string };
+export const NAV_ITEMS: readonly NavItem[] = [
+  { id: "about", section: "about" },
+  { id: "cleaning", href: CLEANING_PATH },
+  { id: "technical", href: TECH_PATH },
+  { id: "gallery", section: "gallery" },
+];

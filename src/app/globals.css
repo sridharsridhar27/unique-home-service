@@ -3,6 +3,8 @@
 
 /* `ta:` variant → styles that apply only when Tamil is active */
 @custom-variant ta (html[lang="ta"] &);
+/* `short:` variant → phones / small tablets held in landscape (wide but very short) */
+@custom-variant short (@media (orientation: landscape) and (max-height: 540px) and (max-width: 1023px));
 
 /* Brand tokens — Forest Green Luxury · Natural · Elegant · Premium
    #173D32 Forest · #8DBF9F Sage · #F5F2E9 Ivory · #C7D9CB Pale Sage */
@@ -40,6 +42,7 @@
 
 @layer base {
   html {
+    scroll-padding-top: 88px; /* hash links land below the fixed navbar */
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
   }
@@ -228,4 +231,181 @@ html[lang="ta"] .hero-line {
 }
 .hero-chip-float {
   animation: hero-float 5s ease-in-out infinite calc(var(--d) * 1ms);
+}
+
+/* ───────── Smart Home Tour progress bar ───────── */
+@keyframes tour-progress {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.tour-progress {
+  transform-origin: left;
+  animation: tour-progress var(--dur, 3500ms) linear both;
+}
+
+/* ───────── Services: squeegee wipe cards ─────────
+   --wipe is registered so it can also be animated by CSS (auto-playing previews). */
+@property --wipe {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* same rhythm as the cards: a squeegee pass every 3s (1.2s sweep, clean ⇄ dirty) */
+@keyframes svc-auto-wipe {
+  0% { --wipe: 0; }
+  20%, 50% { --wipe: 1; }
+  70%, 100% { --wipe: 0; }
+}
+.svc-auto {
+  animation: svc-auto-wipe 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .svc-auto { animation: none; --wipe: 1; }
+}
+/* ─────────
+   --wipe (0 → 1) is set from JS while scrolling / dragging; everything else is CSS. */
+.svc-dirty {
+  clip-path: inset(0 0 0 calc(var(--wipe) * 100%));
+}
+.svc-dirty-art {
+  filter: saturate(0.38) sepia(0.42) brightness(0.8) contrast(0.96);
+  will-change: transform;
+}
+.svc-squeegee {
+  left: calc(var(--wipe) * 100%);
+  transition: opacity 0.4s ease;
+}
+.svc-card:not(.is-started) .svc-squeegee,
+.svc-card.is-clean .svc-squeegee {
+  opacity: 0;
+}
+.svc-handle {
+  left: clamp(30px, calc(var(--wipe) * 100%), calc(100% - 30px));
+}
+.svc-after {
+  opacity: clamp(0, calc(var(--wipe) * 5 - 0.4), 1);
+}
+.svc-before {
+  opacity: clamp(0, calc((1 - var(--wipe)) * 5 - 0.6), 1);
+}
+.svc-meter {
+  transform-origin: left;
+  transform: scaleX(var(--wipe));
+}
+.svc-hint,
+.svc-badge {
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.svc-card.is-touched .svc-hint,
+.svc-card.is-clean .svc-hint {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.svc-badge {
+  opacity: 0;
+  transform: translateY(10px) scale(0.9);
+}
+.svc-card.is-clean .svc-badge {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes svc-ping {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+.svc-card:not(.is-touched) .svc-handle-ping {
+  animation: svc-ping 1.6s ease-out infinite;
+}
+@keyframes svc-blink {
+  50% { opacity: 0.25; }
+}
+.svc-hint-dot {
+  animation: svc-blink 1.2s ease-in-out infinite;
+}
+@keyframes svc-drip {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.95; }
+  100% { transform: translateY(90px); opacity: 0; }
+}
+.svc-drip {
+  animation: svc-drip 1.5s ease-in infinite;
+}
+
+/* scene pieces (SVG) */
+@keyframes svc-spin {
+  to { transform: rotate(360deg); }
+}
+.svc-fan {
+  animation: svc-spin 0.9s linear infinite;
+}
+@keyframes svc-mote {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20%, 75% { opacity: 0.9; }
+  100% { transform: translate(var(--mx), var(--my)); opacity: 0; }
+}
+.svc-mote {
+  animation: svc-mote var(--md, 6s) ease-in-out infinite;
+  animation-delay: var(--sd, 0s);
+}
+@keyframes svc-glint {
+  0% { transform: skewX(-28deg) translateX(0); opacity: 0; }
+  12% { opacity: 1; }
+  55%, 100% { transform: skewX(-28deg) translateX(1100px); opacity: 0; }
+}
+.svc-glint {
+  opacity: 0;
+}
+.svc-card.is-clean .svc-glint {
+  animation: svc-glint 3.4s ease-in-out infinite 0.3s;
+}
+@keyframes svc-twinkle {
+  0%, 100% { transform: scale(0) rotate(0deg); opacity: 0; }
+  35% { transform: scale(1.15) rotate(45deg); opacity: 1; }
+  65% { transform: scale(0.7) rotate(90deg); opacity: 0.85; }
+}
+.svc-spark {
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.9));
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+}
+.svc-card.is-clean .svc-spark {
+  animation: svc-twinkle 2.6s ease-in-out infinite;
+  animation-delay: var(--sd, 0s);
+}
+
+/* Services mega menu — items slide in one after another */
+.menu-item {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.menu-item.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Technical overview card — each tile lights up in turn */
+@keyframes ov-tile {
+  0%, 14%, 100% { transform: none; background-color: var(--color-cream-50); color: var(--color-brand-500); }
+  5% { transform: translateY(-4px); background-color: var(--color-brand-500); color: var(--color-cream-300); }
+}
+.ov-tile {
+  animation: ov-tile 3.15s ease-in-out infinite;
+}
+
+/* photo mode: glint sweeping across the clean photo */
+@keyframes svc-photo-glint {
+  0% { transform: translateX(0) skewX(-20deg); opacity: 0; }
+  15% { opacity: 1; }
+  60%, 100% { transform: translateX(420%) skewX(-20deg); opacity: 0; }
+}
+.svc-photo-glint {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  opacity: 0;
+}
+.svc-card.is-clean .svc-photo-glint {
+  animation: svc-photo-glint 2.4s ease-in-out infinite 0.2s;
 }
