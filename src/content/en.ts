@@ -360,6 +360,7 @@ export const en = {
     subtitle:
       "House, appliance and goods shifting — packed with our own material, loaded into the right vehicle and set up again at your new place, anywhere in India.",
     switchLabel: "What are you moving?",
+    placed: "Placed",
     prev: "Previous step",
     next: "Next step",
     play: "Play the move",

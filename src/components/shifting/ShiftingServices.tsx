@@ -13,9 +13,9 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { SHIFT_IDS, type ShiftId } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import PlanMove from "./PlanMove";
-import { DURATION, MOMENT_RANGE, MOMENT_START, TALL, WIDE, momentAt, progressAt } from "./config";
+import { DURATION, MOMENT_RANGE, MOMENT_START, momentAt, progressAt } from "./photoConfig";
 
-const MoveCanvas = dynamic(() => import("./MoveCanvas"), { ssr: false });
+const PhotoFilm = dynamic(() => import("./PhotoFilm"), { ssr: false });
 
 const isShiftId = (v: string): v is ShiftId => (SHIFT_IDS as readonly string[]).includes(v);
 
@@ -27,7 +27,7 @@ const subscribeHash = (cb: () => void) => {
 const readHash = () => window.location.hash.slice(1);
 const serverHash = () => "";
 
-/* phones get the tall (top-to-bottom) layout of the world */
+/* phones get a tall frame (the photos are re-framed for it) */
 const PHONE = "(max-width: 767px)";
 const subscribePhone = (cb: () => void) => {
   const mq = window.matchMedia(PHONE);
@@ -39,8 +39,9 @@ const serverPhone = () => false;
 
 /*
  * /services/shifting — "One move, five moments"
- * A miniature 3D world that plays the whole move by itself: survey → pack → load → move → unpack.
- * Step buttons jump to a moment; the House / Appliances / Goods switch changes what is being moved.
+ * The whole move in five real photos, each a "living 3D photo" that plays by itself:
+ * survey → pack → load → move → unpack. Step buttons, ‹ › and swiping jump between steps;
+ * the House / Appliances / Goods switch sets what's included and the "Plan my move" form below.
  */
 export default function ShiftingServices() {
   const { t, lang } = useLanguage();
@@ -51,7 +52,6 @@ export default function ShiftingServices() {
   const item = sx.items[cargo];
 
   const phone = useSyncExternalStore(subscribePhone, readPhone, serverPhone);
-  const layout = phone ? TALL : WIDE;
 
   const ref = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -182,7 +182,6 @@ export default function ShiftingServices() {
   const choose = (next: ShiftId) => {
     if (next === cargo) return;
     setPicked(next);
-    restart();
     window.history.replaceState(null, "", `#${next}`);
   };
 
@@ -236,25 +235,24 @@ export default function ShiftingServices() {
 
         {/* ── the stage: the move plays by itself ── */}
         <section aria-label={sx.switchLabel} className="bg-cream-50 pb-10 sm:pb-14">
-          <div className="mx-auto max-w-7xl px-3 min-[360px]:px-4 sm:px-8">
-            {/* cargo switch (phones: full width above the stage, so it never covers the scene) */}
-            <div className="mb-3 sm:hidden">
-              <CargoSwitch label={sx.switchLabel} cargo={cargo} labels={sx.items} onChoose={choose} full />
+          <div className="mx-auto grid max-w-7xl gap-3 px-3 min-[360px]:px-4 sm:gap-4 sm:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
+            {/* cargo switch (phones / tablets: above the photo) */}
+            <div className="lg:hidden">
+              <CargoSwitch label={sx.switchLabel} cargo={cargo} labels={sx.items} onChoose={choose} full={phone} />
             </div>
 
             <div
               ref={stage}
               onTouchStart={onTouchStart}
               onTouchEnd={onTouchEnd}
-              className="relative aspect-[3/4] max-h-[76svh] w-full overflow-hidden rounded-[26px] bg-[radial-gradient(ellipse_at_50%_35%,#fbf9f4,#efe9da_72%)] shadow-soft ring-1 ring-brand-500/10 sm:aspect-[4/3] lg:aspect-auto lg:h-[min(72vh,620px)] lg:max-h-none sm:rounded-[32px]"
+              className="relative aspect-[4/5] w-full overflow-hidden rounded-[26px] bg-brand-900 shadow-[0_30px_70px_-30px_rgb(23_61_50/0.55)] ring-1 ring-brand-500/10 sm:aspect-[5/4] sm:rounded-[32px] lg:row-span-2"
             >
-              <div className="absolute inset-0">
-                <MoveCanvas key={layout.tall ? "tall" : "wide"} progRef={progRef} cargo={cargo} active={active} layout={layout} tags={sx.tags} />
-              </div>
+              <PhotoFilm progRef={progRef} tall={phone} active={active} tags={sx.tags} placed={sx.placed} />
 
-              {/* cargo switch (tablet / desktop: on the stage) */}
-              <div className="absolute inset-x-0 top-5 hidden justify-center px-3 sm:flex">
-                <CargoSwitch label={sx.switchLabel} cargo={cargo} labels={sx.items} onChoose={choose} />
+              {/* step badge on the photo */}
+              <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-full bg-brand-900/70 py-1.5 pl-1.5 pr-3 text-[12px] font-bold text-cream-100 ring-1 ring-cream-100/15 backdrop-blur-md sm:left-5 sm:top-5 ta:text-[11px]">
+                <span className="grid size-6 place-items-center rounded-full bg-cream-100 font-display text-[11px] font-extrabold text-brand-500">{moment + 1}</span>
+                {m.title}
               </div>
 
               {/* play / pause */}
@@ -266,15 +264,15 @@ export default function ShiftingServices() {
               >
                 {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
               </button>
-
-              {/* caption (tablet / desktop) */}
-              <div className="absolute bottom-5 left-5 hidden w-[380px] sm:block">
-                <Caption key={`${moment}-${lang}`} n={moment} title={m.title} text={m.text} label={sx.momentLabel} />
-              </div>
             </div>
 
-            {/* caption (phones) — fixed height so the step row below never jumps; ‹ › change step */}
-            <div className="mt-3 sm:hidden">
+            {/* right column on desktop: switch, caption, steps */}
+            <div className="flex flex-col gap-3 sm:gap-4 lg:gap-5">
+              <div className="hidden lg:block">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-sage-600 ta:tracking-normal">{sx.switchLabel}</p>
+                <CargoSwitch label={sx.switchLabel} cargo={cargo} labels={sx.items} onChoose={choose} />
+              </div>
+
               <Caption
                 n={moment}
                 title={m.title}
@@ -286,39 +284,39 @@ export default function ShiftingServices() {
                 prevLabel={sx.prev}
                 nextLabel={sx.next}
               />
-            </div>
 
-            {/* step buttons with progress */}
-            <ol className="mt-3 grid grid-cols-5 gap-1 sm:mt-4 sm:gap-3">
-              {sx.moments.map((mo, i) => (
-                <li key={mo.title}>
-                  <button
-                    type="button"
-                    onClick={() => jump(i)}
-                    aria-current={i === moment ? "step" : undefined}
-                    className={cn(
-                      "flex h-full w-full flex-col gap-1.5 rounded-xl px-0.5 py-2 text-center transition-colors sm:rounded-2xl sm:px-3 sm:py-2.5 sm:text-left",
-                      i === moment ? "bg-canvas ring-1 ring-brand-500/15" : "hover:bg-canvas/70"
-                    )}
-                  >
-                    <span className="relative h-1 overflow-hidden rounded-full bg-brand-500/12">
-                      <span
-                        ref={(el) => {
-                          bars.current[i] = el;
-                        }}
-                        className="absolute inset-0 origin-left scale-x-0 rounded-full bg-brand-500"
-                      />
-                    </span>
-                    <span className="flex items-baseline justify-center gap-1.5 sm:justify-start">
-                      <span className="hidden font-display text-[12px] font-extrabold text-sage-600 sm:inline">{String(i + 1).padStart(2, "0")}</span>
-                      <span className={cn("line-clamp-2 text-[11px] font-semibold leading-tight sm:text-[13.5px] ta:text-[9px] ta:sm:text-[12.5px]", i === moment ? "text-ink" : "text-ink-soft")}>
-                        {mo.title}
+              {/* step buttons with progress */}
+              <ol className="grid grid-cols-5 gap-1 sm:gap-3 lg:grid-cols-1 lg:gap-1">
+                {sx.moments.map((mo, i) => (
+                  <li key={mo.title}>
+                    <button
+                      type="button"
+                      onClick={() => jump(i)}
+                      aria-current={i === moment ? "step" : undefined}
+                      className={cn(
+                        "flex h-full w-full flex-col gap-1.5 rounded-xl px-0.5 py-2 text-center transition-colors sm:rounded-2xl sm:px-3 sm:py-2.5 sm:text-left lg:flex-row-reverse lg:items-center lg:gap-4 lg:px-4 lg:py-3",
+                        i === moment ? "bg-canvas ring-1 ring-brand-500/15" : "hover:bg-canvas/70"
+                      )}
+                    >
+                      <span className="relative h-1 overflow-hidden rounded-full bg-brand-500/12 lg:w-20 lg:shrink-0">
+                        <span
+                          ref={(el) => {
+                            bars.current[i] = el;
+                          }}
+                          className="absolute inset-0 origin-left scale-x-0 rounded-full bg-brand-500"
+                        />
                       </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+                      <span className="flex items-baseline justify-center gap-1.5 sm:justify-start lg:flex-1 lg:gap-3">
+                        <span className="hidden font-display text-[12px] font-extrabold text-sage-600 sm:inline">{String(i + 1).padStart(2, "0")}</span>
+                        <span className={cn("line-clamp-2 text-[11px] font-semibold leading-tight sm:text-[13.5px] lg:text-[15px] ta:text-[9px] ta:sm:text-[12.5px] ta:lg:text-[13.5px]", i === moment ? "text-ink" : "text-ink-soft")}>
+                          {mo.title}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
         </section>
 
