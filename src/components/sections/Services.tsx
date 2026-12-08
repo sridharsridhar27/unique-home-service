@@ -1,25 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
-import { ArrowUpRight, Sparkles, Truck } from "lucide-react";
+import { useRef, useState, type ComponentType, type ReactNode } from "react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import HouseScene from "@/components/services/HouseScene";
 import MiniWipe from "@/components/services/MiniWipe";
 import { SERVICE_ICON, SHIFT_ICON } from "@/components/services/icons";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { CLEANING_PATH, SERVICE_IDS, SHIFT_IDS, SHIFT_PATH, TECH_PATH, TECH_SERVICE_IDS, serviceAnchor } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 /*
  * Home page → Services overview.
- * Two category cards. Cleaning opens its own page (/services/cleaning) with the
- * before / after squeegee cards. Technical points to the 3D tour until its page is built.
+ * Three matching category cards — Cleaning · Technical · Shifting. Each has a dark "stage" with a live
+ * preview of its page (photo wipe · scanner · moving truck), a gently scrolling strip of its services
+ * and one clear button. Side by side on desktop; a swipeable carousel on phones.
  */
+
+type Icon = ComponentType<{ className?: string }>;
+type Category = {
+  key: "cleaning" | "technical" | "shifting";
+  href: string;
+  title: string;
+  desc: string;
+  cta: string;
+  tag: string;
+  links: { href: string; label: string; Icon: Icon }[];
+  stage: ReactNode;
+};
+
 export default function Services() {
   const { t, lang } = useLanguage();
   const o = t.overview;
   const m = t.menu;
   const ref = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
 
   useGSAP(
     () => {
@@ -38,7 +55,51 @@ export default function Services() {
     { scope: ref }
   );
 
+  const cats: Category[] = [
+    {
+      key: "cleaning",
+      href: CLEANING_PATH,
+      title: m.cleaningTitle,
+      desc: m.cleaningDesc,
+      cta: o.cleaningCta,
+      tag: m.featureTitle,
+      links: SERVICE_IDS.map((id) => ({ href: `${CLEANING_PATH}#${serviceAnchor(id)}`, label: t.serviceNames[id], Icon: SERVICE_ICON[id] })),
+      stage: <MiniWipe id="house" Scene={HouseScene} className="absolute inset-0" />,
+    },
+    {
+      key: "technical",
+      href: TECH_PATH,
+      title: m.technicalTitle,
+      desc: m.technicalDesc,
+      cta: o.technicalCta,
+      tag: o.technicalTag,
+      links: TECH_SERVICE_IDS.map((id) => ({ href: `${TECH_PATH}#${id}`, label: t.serviceNames[id], Icon: SERVICE_ICON[id] })),
+      stage: <ScanStage />,
+    },
+    {
+      key: "shifting",
+      href: SHIFT_PATH,
+      title: m.shiftingTitle,
+      desc: m.shiftingDesc,
+      cta: o.shiftingCta,
+      tag: o.shiftingTag,
+      links: SHIFT_IDS.map((id) => ({ href: `${SHIFT_PATH}#${id}`, label: t.serviceNames[id], Icon: SHIFT_ICON[id] })),
+      stage: <MoveStage />,
+    },
+  ];
 
+  // phones: which card the carousel is showing (for the dots)
+  const onScroll = () => {
+    const el = track.current;
+    const first = el?.firstElementChild as HTMLElement | null;
+    if (!el || !first) return;
+    setActive(Math.round(el.scrollLeft / (first.offsetWidth + 16)));
+  };
+  const goTo = (i: number) => {
+    const el = track.current;
+    const card = el?.children[i] as HTMLElement | undefined;
+    if (el && card) el.scrollTo({ left: card.offsetLeft - el.offsetLeft - 16, behavior: "smooth" });
+  };
 
   return (
     <section ref={ref} id="services" aria-labelledby="services-title" className="relative isolate overflow-x-clip bg-cream-50 py-16 sm:py-24 lg:py-28">
@@ -49,194 +110,265 @@ export default function Services() {
 
       <div className="mx-auto max-w-7xl px-4 min-[360px]:px-5 sm:px-8">
         {/* ── Heading ── */}
-        <div key={lang} className="max-w-3xl">
-          <span className="ov-reveal inline-flex items-center gap-2 rounded-full bg-canvas px-3.5 py-1.5 text-[12px] font-bold uppercase tracking-[0.16em] text-sage-600 ring-1 ring-brand-500/10 ta:tracking-normal">
-            <Sparkles className="size-3.5" />
-            {o.eyebrow}
-          </span>
-          <h2
-            id="services-title"
-            className="ov-reveal mt-4 text-[clamp(1.9rem,8.4vw,4rem)] font-bold leading-[1.04] text-ink ta:text-[clamp(1.5rem,6.4vw,3rem)] ta:leading-[1.3]"
-          >
-            {o.title[0]} <span className="text-sage-600">{o.title[1]}</span>
-          </h2>
-          <p className="ov-reveal mt-4 max-w-xl text-[14.5px] leading-relaxed text-ink-soft sm:text-lg ta:text-[13.5px] ta:sm:text-base">
-            {o.subtitle}
-          </p>
+        <div key={lang} className="flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-3xl">
+            <span className="ov-reveal inline-flex items-center gap-2 rounded-full bg-canvas px-3.5 py-1.5 text-[12px] font-bold uppercase tracking-[0.16em] text-sage-600 ring-1 ring-brand-500/10 ta:tracking-normal">
+              <Sparkles className="size-3.5" />
+              {o.eyebrow}
+            </span>
+            <h2
+              id="services-title"
+              className="ov-reveal mt-4 text-[clamp(1.9rem,8.4vw,4rem)] font-bold leading-[1.04] text-ink lg:text-[3.4rem] ta:text-[clamp(1.5rem,6.4vw,3rem)] ta:leading-[1.3] ta:lg:text-[2.6rem]"
+            >
+              {o.title[0]} <span className="text-sage-600">{o.title[1]}</span>
+            </h2>
+            <p className="ov-reveal mt-4 max-w-xl text-[14.5px] leading-relaxed text-ink-soft sm:text-lg ta:text-[13.5px] ta:sm:text-base">{o.subtitle}</p>
+          </div>
+          {/* total count */}
+          <div className="ov-reveal hidden items-center gap-4 rounded-2xl bg-canvas px-5 py-4 ring-1 ring-brand-500/10 lg:flex">
+            <span className="font-display text-[2.6rem] font-extrabold leading-none text-brand-500">
+              {SERVICE_IDS.length + TECH_SERVICE_IDS.length + SHIFT_IDS.length}
+            </span>
+            <span className="text-[13px] font-semibold leading-tight text-ink-soft ta:text-[12px]">
+              {o.count}
+              <br />
+              <span className="text-sage-600">3 {o.categories}</span>
+            </span>
+          </div>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:mt-12 lg:grid-cols-2 lg:gap-6">
-          {/* ═════ Cleaning ═════ */}
-          <article className="ov-reveal group relative flex flex-col overflow-hidden rounded-[28px] bg-brand-500 p-2.5 text-cream-100 shadow-glow sm:rounded-[32px] sm:p-3">
-            <Link href={CLEANING_PATH} aria-label={o.cleaningCta} className="relative block overflow-hidden rounded-[22px] sm:rounded-[26px]">
-              <MiniWipe id="house" Scene={HouseScene} className="h-[clamp(200px,52vw,320px)] transition-transform duration-700 group-hover:scale-[1.02]" />
-              <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-brand-500/90 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-cream-100 backdrop-blur ta:tracking-normal">
-                <Sparkles className="size-3.5 text-cream-300" />
-                {m.featureTitle}
-              </span>
-            </Link>
+        {/* ── Cards: carousel on phones / tablets, three columns on desktop ── */}
+        <div
+          ref={track}
+          onScroll={onScroll}
+          className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] min-[360px]:-mx-5 min-[360px]:px-5 sm:-mx-8 sm:mt-12 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:px-0 lg:pb-0"
+        >
+          {cats.map((c, i) => (
+            <CategoryCard key={c.key} c={c} n={i + 1} count={o.count} />
+          ))}
+        </div>
 
-            <div className="flex flex-1 flex-col p-3 pt-5 sm:p-5">
-              <span className="font-display text-[11px] font-bold text-cream-300 uppercase tracking-[0.14em] ta:tracking-normal">
-                {String(SERVICE_IDS.length).padStart(2, "0")} {o.count}
-              </span>
-              <h3 className="mt-1 text-[26px] leading-tight font-bold sm:text-[2rem] ta:text-xl ta:sm:text-[26px] leading-tight">{m.cleaningTitle}</h3>
-              <p className="mt-2 text-[14px] leading-snug text-cream-100/75 sm:text-[15px] ta:text-[13px]">{m.cleaningDesc}</p>
-
-              <ul className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                {SERVICE_IDS.map((id) => {
-                  const Icon = SERVICE_ICON[id];
-                  return (
-                    <li key={id}>
-                      <Link
-                        href={`${CLEANING_PATH}#${serviceAnchor(id)}`}
-                        className="flex h-full min-h-12 items-center gap-2 rounded-xl bg-white/[0.07] px-2.5 py-2 text-[12.5px] font-semibold leading-tight ring-1 ring-white/10 transition-colors hover:bg-white/15 sm:text-[13px] ta:text-[11.5px]"
-                      >
-                        <Icon className="size-4 shrink-0 text-cream-300" />
-                        {t.serviceNames[id]}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="min-h-5 flex-1" />
-              <Link
-                href={CLEANING_PATH}
-                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-cream-100 whitespace-nowrap px-6 text-[14px] font-bold text-brand-500 transition-all hover:-translate-y-0.5 hover:bg-white active:scale-[0.98] sm:w-max ta:text-[13px]"
-              >
-                {o.cleaningCta}
-                <ArrowUpRight className="size-4" />
-              </Link>
-            </div>
-          </article>
-
-          {/* ═════ Technical ═════ */}
-          <article className="ov-reveal relative flex flex-col overflow-hidden rounded-[28px] bg-canvas p-2.5 ring-1 ring-brand-500/10 sm:rounded-[32px] sm:p-3">
-            {/* 3×3 icon grid with a sweeping highlight */}
-            <div className="relative grid h-[clamp(200px,52vw,320px)] grid-cols-3 gap-2 overflow-hidden rounded-[22px] bg-cream-200/60 p-3 sm:gap-3 sm:rounded-[26px] sm:p-4">
-              {TECH_SERVICE_IDS.map((id, i) => {
-                const Icon = SERVICE_ICON[id];
-                return (
-                  <div
-                    key={id}
-                    className="ov-tile flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-cream-50 text-brand-500 shadow-soft ring-1 ring-brand-500/5"
-                    style={{ animationDelay: `${i * 0.35}s` }}
-                  >
-                    <Icon className="size-5 sm:size-7" />
-                    <span className="hidden px-1 text-center text-[11px] font-semibold leading-tight opacity-85 sm:block ta:text-[10px]">
-                      {t.serviceNames[id]}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-1 flex-col p-3 pt-5 sm:p-5">
-              <span className="font-display text-[11px] font-bold text-sage-600 uppercase tracking-[0.14em] ta:tracking-normal">
-                {String(TECH_SERVICE_IDS.length).padStart(2, "0")} {o.count}
-              </span>
-              <h3 className="mt-1 text-[26px] leading-tight font-bold text-ink sm:text-[2rem] ta:text-xl ta:sm:text-[26px] leading-tight">{m.technicalTitle}</h3>
-              <p className="mt-1.5 text-[14px] leading-snug text-ink-soft sm:text-[15px] ta:text-[13px]">{m.technicalDesc}</p>
-
-              <ul className="mt-4 flex flex-wrap gap-1.5">
-                {TECH_SERVICE_IDS.map((id) => (
-                  <li key={id}>
-                    <Link
-                      href={`${TECH_PATH}#${id}`}
-                      className="block rounded-full bg-cream-50 px-3 py-1.5 text-[12.5px] font-semibold text-ink ring-1 ring-brand-500/10 transition-colors hover:bg-cream-200/60 ta:text-[11.5px]"
-                    >
-                      {t.serviceNames[id]}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="min-h-5 flex-1" />
-              <Link
-                href={TECH_PATH}
-                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand-500 whitespace-nowrap px-6 text-[14px] font-bold text-cream-100 shadow-glow transition-all hover:-translate-y-0.5 hover:bg-brand-600 active:scale-[0.98] sm:w-max ta:text-[13px]"
-              >
-                {o.technicalCta}
-                <ArrowUpRight className="size-4" />
-              </Link>
-            </div>
-          </article>
-
-          {/* ═════ Shifting (full width) ═════ */}
-          <article className="ov-reveal relative grid overflow-hidden rounded-[28px] bg-brand-500 p-2.5 text-cream-100 shadow-glow sm:rounded-[32px] sm:p-3 lg:col-span-2 lg:grid-cols-[1.05fr_1fr]">
-            {/* a little truck rolling along a road with boxes */}
-            <Link
-              href={SHIFT_PATH}
-              aria-label={o.shiftingCta}
-              className="relative block h-[clamp(210px,52vw,260px)] overflow-hidden rounded-[22px] bg-[radial-gradient(ellipse_at_50%_20%,#2a5f4c,#173d32_75%)] sm:rounded-[26px] lg:h-full lg:min-h-[260px]"
-            >
-              <div aria-hidden className="absolute inset-x-0 bottom-[22%] h-[18%] bg-[#10302a]">
-                <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-[repeating-linear-gradient(90deg,rgb(245_242_233/0.55)_0_22px,transparent_22px_44px)] bg-size-[44px_100%] motion-safe:animate-[ov-road_0.9s_linear_infinite]" />
-              </div>
-              <div aria-hidden className="absolute inset-x-0 bottom-[40%] flex justify-center">
-                <div className="relative motion-safe:animate-[ov-truck_6s_ease-in-out_infinite]">
-                  <div className="flex items-end gap-1">
-                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-cream-100/95 p-1.5 shadow-lg">
-                      {SHIFT_IDS.concat(SHIFT_IDS[2]).map((id, i) => {
-                        const Icon = SHIFT_ICON[id];
-                        return (
-                          <span key={i} className="grid size-7 place-items-center rounded-md bg-[#caa271] text-brand-900 sm:size-9">
-                            <Icon className="size-3.5 sm:size-4.5" />
-                          </span>
-                        );
-                      })}
-                    </div>
-                    <div className="grid h-[52px] w-11 place-items-center rounded-lg rounded-tr-2xl bg-cream-300 text-brand-900 shadow-lg sm:h-[64px] sm:w-14">
-                      <Truck className="size-5 sm:size-6" />
-                    </div>
-                  </div>
-                  <span className="absolute -bottom-2 left-2 size-4 rounded-full bg-[#0c241d] ring-2 ring-cream-300/60" />
-                  <span className="absolute -bottom-2 right-2 size-4 rounded-full bg-[#0c241d] ring-2 ring-cream-300/60" />
-                </div>
-              </div>
-              <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-cream-100/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-cream-100 ring-1 ring-cream-100/15 backdrop-blur ta:tracking-normal">
-                <Sparkles className="size-3.5 text-cream-300" />
-                {o.shiftingTag}
-              </span>
-            </Link>
-
-            <div className="flex flex-col p-3 pt-5 sm:p-5 lg:p-8">
-              <span className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-cream-300 ta:tracking-normal">
-                {String(SHIFT_IDS.length).padStart(2, "0")} {o.count}
-              </span>
-              <h3 className="mt-1 text-[26px] font-bold leading-tight sm:text-[2rem] ta:text-xl ta:sm:text-[26px]">{m.shiftingTitle}</h3>
-              <p className="mt-2 text-[14px] leading-snug text-cream-100/75 sm:text-[15px] ta:text-[13px]">{m.shiftingDesc}</p>
-
-              <ul className="mt-4 grid gap-1.5 sm:grid-cols-3">
-                {SHIFT_IDS.map((id) => {
-                  const Icon = SHIFT_ICON[id];
-                  return (
-                    <li key={id}>
-                      <Link
-                        href={`${SHIFT_PATH}#${id}`}
-                        className="flex h-full min-h-12 items-center gap-2 rounded-xl bg-white/[0.07] px-2.5 py-2 text-[12.5px] font-semibold leading-tight ring-1 ring-white/10 transition-colors hover:bg-white/15 sm:text-[13px] ta:text-[11.5px]"
-                      >
-                        <Icon className="size-4 shrink-0 text-cream-300" />
-                        {t.serviceNames[id]}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="min-h-5 flex-1" />
-              <Link
-                href={SHIFT_PATH}
-                className="flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-cream-100 px-6 text-[14px] font-bold text-brand-500 transition-all hover:-translate-y-0.5 hover:bg-white active:scale-[0.98] sm:w-max ta:text-[13px]"
-              >
-                {o.shiftingCta}
-                <ArrowUpRight className="size-4" />
-              </Link>
-            </div>
-          </article>
+        {/* carousel dots (phones / tablets) */}
+        <div className="mt-4 flex justify-center gap-2 lg:hidden">
+          {cats.map((c, i) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => goTo(i)}
+              aria-label={c.title}
+              aria-current={i === active ? "true" : undefined}
+              className={cn("h-2 rounded-full transition-all duration-300", i === active ? "w-7 bg-brand-500" : "w-2 bg-brand-500/25")}
+            />
+          ))}
         </div>
       </div>
     </section>
+  );
+}
+
+/* ───────────────────────── card ───────────────────────── */
+
+function CategoryCard({ c, n, count }: { c: Category; n: number; count: string }) {
+  const card = useRef<HTMLElement>(null);
+  // soft light that follows the cursor (desktop)
+  const onMove = (e: React.PointerEvent) => {
+    const el = card.current;
+    if (!el || e.pointerType !== "mouse") return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
+  return (
+    <article
+      ref={card}
+      onPointerMove={onMove}
+      className="ov-reveal group/card relative flex w-[84vw] max-w-[400px] shrink-0 snap-center flex-col overflow-hidden rounded-[30px] bg-white p-2.5 shadow-soft ring-1 ring-brand-500/10 transition-[transform,box-shadow] duration-500 sm:w-[46vw] lg:w-auto lg:max-w-none lg:hover:-translate-y-1.5 lg:hover:shadow-[0_30px_70px_-30px_rgb(23_61_50/0.45)]"
+    >
+      {/* cursor light */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-500 group-hover/card:opacity-100"
+        style={{ background: "radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(141 191 159 / 0.14), transparent 60%)" }}
+      />
+
+      {/* stage */}
+      <Link href={c.href} aria-label={c.cta} className="relative block aspect-[4/3] overflow-hidden rounded-[22px] bg-brand-900">
+        <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover/card:scale-[1.04]">{c.stage}</div>
+        <span className="absolute left-3 top-3 z-[1] flex items-center gap-1.5 rounded-full bg-brand-900/70 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-100 ring-1 ring-cream-100/15 backdrop-blur-md ta:text-[10.5px] ta:tracking-normal">
+          <Sparkles className="size-3.5 text-cream-300" />
+          {c.tag}
+        </span>
+      </Link>
+
+      {/* body */}
+      <div className="relative flex flex-1 flex-col px-3 pb-3 pt-5 sm:px-4">
+        <span aria-hidden className="pointer-events-none absolute right-4 top-3 font-display text-[64px] font-extrabold leading-none text-transparent [-webkit-text-stroke:1.25px_rgb(23_61_50/0.12)]">
+          {String(n).padStart(2, "0")}
+        </span>
+        <span className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-sage-600 ta:tracking-normal">
+          {String(c.links.length).padStart(2, "0")} {count}
+        </span>
+        <h3 className="mt-1 pr-16 text-[24px] font-bold leading-tight text-ink sm:text-[26px] ta:text-[19px] ta:leading-snug ta:sm:text-[21px]">
+          <Link href={c.href} className="hover:text-brand-600">
+            {c.title}
+          </Link>
+        </h3>
+        <p className="mt-2 line-clamp-3 text-[14px] leading-snug text-ink-soft ta:text-[12.5px] ta:leading-relaxed">{c.desc}</p>
+
+        <Marquee links={c.links} />
+
+        <div className="min-h-4 flex-1" />
+        <Link
+          href={c.href}
+          className="group/cta flex items-center justify-between gap-3 rounded-2xl bg-brand-500 py-2 pl-5 pr-2 text-[14px] font-bold text-cream-100 shadow-glow transition-colors hover:bg-brand-600 ta:text-[13px]"
+        >
+          <span className="truncate">{c.cta}</span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-cream-100 text-brand-500 transition-transform duration-300 group-hover/cta:rotate-45">
+            <ArrowUpRight className="size-4" />
+          </span>
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+/** a slowly scrolling strip of the category's services (pauses on hover; static with reduced motion) */
+function Marquee({ links }: { links: Category["links"] }) {
+  const row = (copy: boolean) =>
+    links.map(({ href, label, Icon }) => (
+      <Link
+        key={`${copy}-${href}`}
+        href={href}
+        tabIndex={copy ? -1 : undefined}
+        aria-hidden={copy || undefined}
+        className="flex shrink-0 items-center gap-1.5 rounded-full bg-cream-50 px-3 py-1.5 text-[12.5px] font-semibold text-ink ring-1 ring-brand-500/10 transition-colors hover:bg-cream-200/70 ta:text-[11.5px]"
+      >
+        <Icon className="size-3.5 text-sage-600" />
+        {label}
+      </Link>
+    ));
+  return (
+    <div className="group/mq -mx-1 mt-4 overflow-hidden py-1 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+      <div
+        className="flex w-max gap-1.5 px-1 motion-safe:animate-[ov-marquee_var(--d)_linear_infinite] group-hover/mq:[animation-play-state:paused] motion-reduce:w-auto motion-reduce:flex-wrap"
+        style={{ "--d": `${links.length * 4.5}s` } as React.CSSProperties}
+      >
+        {row(false)}
+        <span className="contents motion-reduce:hidden">{row(true)}</span>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── stages ───────────────────────── */
+
+/** Technical: a scanner sweeps over the nine services, each lights up as it passes. */
+function ScanStage() {
+  return (
+    <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,#2a5f4c,#0f2b23_75%)]">
+      <div className="absolute inset-0 bg-[linear-gradient(rgb(141_191_159/0.08)_1px,transparent_1px),linear-gradient(90deg,rgb(141_191_159/0.08)_1px,transparent_1px)] bg-size-[22px_22px]" />
+      <div className="absolute inset-[12%_10%_10%] grid grid-cols-3 grid-rows-3 gap-2 sm:gap-2.5">
+        {TECH_SERVICE_IDS.map((id, i) => {
+          const Icon = SERVICE_ICON[id];
+          const row = Math.floor(i / 3);
+          return (
+            <div
+              key={id}
+              className="grid place-items-center rounded-xl bg-cream-100/[0.06] text-cream-300 ring-1 ring-cream-100/10 motion-safe:animate-[ov-hit_3.6s_ease-out_infinite]"
+              style={{ animationDelay: `${0.55 + row * 1.0}s` }}
+            >
+              <Icon className="size-5 sm:size-6" />
+            </div>
+          );
+        })}
+      </div>
+      {/* the scan line */}
+      <div className="absolute inset-x-0 h-16 motion-safe:animate-[ov-scan_3.6s_linear_infinite] motion-reduce:hidden">
+        <div className="absolute inset-x-0 bottom-0 h-full bg-gradient-to-b from-transparent to-cream-300/25" />
+        <div className="absolute inset-x-0 bottom-0 h-0.5 bg-[#c8ffd9] shadow-[0_0_14px_2px_rgb(141_191_159/0.9)]" />
+      </div>
+    </div>
+  );
+}
+
+/** Shifting: the truck drives past a scrolling street of little houses. */
+function MoveStage() {
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_50%_10%,#2a5f4c,#0f2b23_75%)]">
+      {/* moon-ish glow */}
+      <div className="absolute right-[14%] top-[12%] size-10 rounded-full bg-cream-300/30 blur-md" />
+      {/* street of houses (two copies scrolling) */}
+      <div className="absolute inset-x-0 bottom-[30%] flex w-max motion-safe:animate-[ov-street_14s_linear_infinite]">
+        <Street />
+        <Street />
+      </div>
+      {/* road */}
+      <div className="absolute inset-x-0 bottom-0 h-[30%] bg-[#0b221c]">
+        <div className="absolute inset-x-0 top-[38%] h-[3px] bg-[repeating-linear-gradient(90deg,rgb(245_242_233/0.5)_0_22px,transparent_22px_44px)] bg-size-[44px_100%] motion-safe:animate-[ov-road_0.6s_linear_infinite]" />
+      </div>
+      {/* truck */}
+      <div className="absolute bottom-[17%] left-1/2 w-[46%] -translate-x-1/2 motion-safe:animate-[ov-bob_0.5s_ease-in-out_infinite_alternate]">
+        <TruckSvg />
+      </div>
+    </div>
+  );
+}
+
+function Street() {
+  // simple house silhouettes in sage tones
+  const houses = [
+    [0, 46, 38, "#3e7a5c"],
+    [52, 60, 30, "#5e9676"],
+    [96, 40, 44, "#2f6553"],
+    [150, 54, 34, "#4d8a6a"],
+    [214, 44, 40, "#3e7a5c"],
+    [268, 62, 28, "#5e9676"],
+  ] as const;
+  return (
+    <svg viewBox="0 0 340 80" className="h-[clamp(70px,22vw,96px)] w-auto shrink-0">
+      {houses.map(([x, w, h, c], i) => (
+        <g key={i} fill={c}>
+          <rect x={x} y={80 - h} width={w} height={h} rx="2" />
+          <polygon points={`${x - 3},${80 - h} ${x + w / 2},${80 - h - 16} ${x + w + 3},${80 - h}`} />
+          <rect x={x + w * 0.2} y={80 - h + 8} width="8" height="8" rx="1" fill="#f5f2e9" opacity={i % 2 ? 0.55 : 0.85} />
+          <rect x={x + w * 0.6} y={80 - h + 8} width="8" height="8" rx="1" fill="#f5f2e9" opacity={i % 2 ? 0.85 : 0.4} />
+        </g>
+      ))}
+      {[30, 130, 250].map((x) => (
+        <g key={x}>
+          <rect x={x + 5} y="64" width="3" height="16" fill="#6b5236" />
+          <circle cx={x + 6.5} cy="60" r="9" fill="#8dbf9f" opacity="0.8" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function TruckSvg() {
+  return (
+    <svg viewBox="0 0 200 104" className="w-full drop-shadow-[0_12px_18px_rgb(0_0_0/0.45)]">
+      {/* cargo box */}
+      <rect x="4" y="6" width="122" height="72" rx="7" fill="#f5f2e9" />
+      <rect x="4" y="52" width="122" height="8" fill="#8dbf9f" />
+      {/* boxes peeking through the window */}
+      <rect x="16" y="16" width="98" height="30" rx="4" fill="#173d32" opacity="0.12" />
+      <rect x="22" y="24" width="20" height="18" rx="2" fill="#caa271" />
+      <rect x="46" y="20" width="24" height="22" rx="2" fill="#caa271" />
+      <rect x="74" y="26" width="18" height="16" rx="2" fill="#caa271" />
+      <rect x="96" y="22" width="12" height="20" rx="2" fill="#3e7a5c" />
+      {/* cab */}
+      <path d="M130 30 h34 a8 8 0 0 1 7 4 l22 30 a8 8 0 0 1 2 5 v9 H130 z" fill="#8dbf9f" />
+      <path d="M140 38 h22 l16 22 h-38 z" fill="#0f2b23" opacity="0.75" />
+      <rect x="190" y="68" width="6" height="5" rx="1" fill="#fff3c4" />
+      {/* chassis + wheels */}
+      <rect x="4" y="76" width="192" height="8" rx="3" fill="#0b221c" />
+      {[36, 98, 168].map((cx) => (
+        <g key={cx} className="origin-center motion-safe:animate-[ov-wheel_0.5s_linear_infinite]" style={{ transformBox: "fill-box" }}>
+          <circle cx={cx} cy="86" r="14" fill="#141b18" />
+          <circle cx={cx} cy="86" r="6" fill="#c7d9cb" />
+          <rect x={cx - 1} y="74" width="2" height="24" fill="#141b18" opacity="0.6" />
+        </g>
+      ))}
+    </svg>
   );
 }

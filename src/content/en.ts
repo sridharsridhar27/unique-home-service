@@ -164,6 +164,8 @@ export const en = {
     technicalCta: "Explore technical services",
     shiftingCta: "Explore shifting services",
     shiftingTag: "Watch the move",
+    technicalTag: "Watch the scan",
+    categories: "categories",
   },
   page: {
     home: "Home",

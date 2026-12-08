@@ -165,6 +165,8 @@ export const ta: Dictionary = {
     technicalCta: "சேவைகளைப் பாருங்கள்",
     shiftingCta: "சேவைகளைப் பாருங்கள்",
     shiftingTag: "இடமாற்றத்தைப் பாருங்கள்",
+    technicalTag: "ஸ்கேனைப் பாருங்கள்",
+    categories: "பிரிவுகள்",
   },
   page: {
     home: "முகப்பு",
