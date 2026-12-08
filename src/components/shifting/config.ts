@@ -62,7 +62,7 @@ const SCRIPT: { to: number; secs: number; creep?: boolean }[] = [
   { to: 1, secs: 2.6 }, // hold
 ];
 /** overall playback speed (1 = the timings above; higher = faster) */
-const SPEED = 1.5;
+const SPEED = 2.5;
 type Step = { t0: number; t1: number; from: number; to: number; creep: boolean };
 export const TIMELINE: Step[] = (() => {
   const out: Step[] = [];
