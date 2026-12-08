@@ -423,3 +423,14 @@ html[lang="ta"] .hero-line {
 @media (prefers-reduced-motion: reduce) {
   .ab-spin, .ab-float { animation: none; }
 }
+
+/* ── Home → Shifting card ── */
+@keyframes ov-road {
+  to { background-position: -44px 0; }
+}
+@keyframes ov-truck {
+  0%, 100% { transform: translateX(-6%) translateY(0); }
+  25% { transform: translateX(2%) translateY(-2px); }
+  50% { transform: translateX(6%) translateY(0); }
+  75% { transform: translateX(-1%) translateY(-2px); }
+}

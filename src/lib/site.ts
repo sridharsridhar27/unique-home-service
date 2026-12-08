@@ -25,6 +25,9 @@ export const TECH_SERVICE_IDS = [
   "cctv",
   "laptop",
 ] as const;
+/** Shifting services — one page, three kinds of cargo */
+export const SHIFT_IDS = ["home", "appliances", "goods"] as const;
+export type ShiftId = (typeof SHIFT_IDS)[number];
 export const ALL_SERVICE_IDS = [...SERVICE_IDS, ...TECH_SERVICE_IDS] as const;
 export type ServiceId = (typeof ALL_SERVICE_IDS)[number];
 
@@ -32,18 +35,21 @@ export type ServiceId = (typeof ALL_SERVICE_IDS)[number];
 export const CLEANING_PATH = "/services/cleaning";
 /** Dedicated page for the technical services */
 export const TECH_PATH = "/services/technical";
+/** Dedicated page for the shifting services */
+export const SHIFT_PATH = "/services/shifting";
 export const serviceAnchor = (id: string) => `service-${id}`;
 
 export const whatsappLink = (message: string) =>
   `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(message)}`;
 
-/** Navbar items, in order: About · Cleaning services · Technical services · Gallery */
+/** Navbar items, in order: About · Cleaning · Technical · Shifting · Gallery */
 export type NavItem =
   | { id: "about" | "gallery"; section: SectionId }
-  | { id: "cleaning" | "technical"; href: string };
+  | { id: "cleaning" | "technical" | "shifting"; href: string };
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: "about", section: "about" },
   { id: "cleaning", href: CLEANING_PATH },
   { id: "technical", href: TECH_PATH },
+  { id: "shifting", href: SHIFT_PATH },
   { id: "gallery", section: "gallery" },
 ];

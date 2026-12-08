@@ -17,10 +17,8 @@ export default function Home() {
       <Navbar />
       <main id="top" className="pb-24 md:pb-0">
         <Hero />
-        <Services />
-
         <About />
-
+        <Services />        
         {/* placeholder until the Gallery section is built */}
         {HOME_SECTIONS.filter((id) => id !== "about").map((id, i) => (
           <section

@@ -9,11 +9,13 @@ import { FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import LanguageToggle from "@/components/ui/LanguageToggle";
 import Wordmark from "@/components/ui/Wordmark";
-import { SERVICE_ICON } from "@/components/services/icons";
+import { MENU_ICON } from "@/components/services/icons";
 import {
   CLEANING_PATH,
   NAV_ITEMS,
   SERVICE_IDS,
+  SHIFT_IDS,
+  SHIFT_PATH,
   SITE,
   TECH_PATH,
   TECH_SERVICE_IDS,
@@ -22,15 +24,17 @@ import {
   type NavItem,
   type SectionId,
   type ServiceId,
+  type ShiftId,
 } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const MENU_ORIGIN = "calc(100% - 2.25rem) 2.75rem"; // circle reveal starts at the menu button
 
 /** the services listed under "Cleaning Services" / "Technical Services" (hover on desktop, expand on phones) */
-const SUB_LINKS: Partial<Record<NavItem["id"], { id: ServiceId; href: string }[]>> = {
+const SUB_LINKS: Partial<Record<NavItem["id"], { id: ServiceId | ShiftId; href: string }[]>> = {
   cleaning: SERVICE_IDS.map((id) => ({ id, href: `${CLEANING_PATH}#${serviceAnchor(id)}` })),
   technical: TECH_SERVICE_IDS.map((id) => ({ id, href: `${TECH_PATH}#${id}` })),
+  shifting: SHIFT_IDS.map((id) => ({ id, href: `${SHIFT_PATH}#${id}` })),
 };
 
 export default function Navbar() {
@@ -162,7 +166,7 @@ export default function Navbar() {
                           : "text-ink-soft hover:bg-cream-200/70 hover:text-brand-500 group-hover/nav:bg-cream-200/70 group-hover/nav:text-brand-500"
                       )}
                     >
-                      {t.nav[item.id]}
+                      {t.navShort[item.id]}
                       {subs && (
                         <ChevronDown className="size-3.5 opacity-60 transition-transform duration-300 group-hover/nav:rotate-180 group-focus-within/nav:rotate-180" />
                       )}
@@ -184,7 +188,7 @@ export default function Navbar() {
                           )}
                         >
                           {subs.map((sub, k) => {
-                            const Icon = SERVICE_ICON[sub.id];
+                            const Icon = MENU_ICON[sub.id];
                             return (
                               <li
                                 key={sub.id}
@@ -321,7 +325,7 @@ export default function Navbar() {
                       <div className="overflow-hidden">
                         <ul className="grid grid-cols-2 gap-1.5 pb-4">
                           {subs.map((sub) => {
-                            const Icon = SERVICE_ICON[sub.id];
+                            const Icon = MENU_ICON[sub.id];
                             return (
                               <li key={sub.id}>
                                 <Link
