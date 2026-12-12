@@ -1,9 +1,9 @@
 import type { ComponentType } from "react";
 import {
-  AirVent, Armchair, Bath, Boxes, Cctv, Droplets, Flame, House, Laptop, Refrigerator,
-  Sprout, Truck, WashingMachine, Waves, Wind, Wrench, Zap,
+  AirVent, Armchair, Bath, BrickWall, Boxes, Cctv, Droplets, Flame, Grid3x3, Hammer, House, Laptop, PaintRoller,
+  Pickaxe, Refrigerator, Sprout, Truck, WashingMachine, Waves, Wind, Wrench, Zap,
 } from "lucide-react";
-import type { PestId, ServiceId, ShiftId } from "@/lib/site";
+import type { BuildId, PestId, ServiceId, ShiftId } from "@/lib/site";
 import { FaMosquito } from "react-icons/fa6";
 import { GiAnt, GiLongAntennaeBug, GiMite, GiSnake, GiSpottedBug } from "react-icons/gi";
 
@@ -43,5 +43,15 @@ export const PEST_ICON: Record<PestId, ComponentType<{ className?: string }>> = 
   mosquito: FaMosquito,
 };
 
+/** Construction services. */
+export const BUILD_ICON: Record<BuildId, ComponentType<{ className?: string }>> = {
+  demolition: Pickaxe,
+  renovation: Hammer,
+  masonry: BrickWall,
+  tiles: Grid3x3,
+  painting: PaintRoller,
+  welding: Flame,
+};
+
 /** Every service that can appear in the navbar menus. */
-export const MENU_ICON = { ...SERVICE_ICON, ...SHIFT_ICON, ...PEST_ICON };
+export const MENU_ICON = { ...SERVICE_ICON, ...SHIFT_ICON, ...PEST_ICON, ...BUILD_ICON };

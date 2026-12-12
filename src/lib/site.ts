@@ -10,6 +10,8 @@ export const SITE = {
 /** Sections on the home page that the navbar scrolls to */
 export const HOME_SECTIONS = ["about", "gallery"] as const;
 export type SectionId = (typeof HOME_SECTIONS)[number];
+/** home sections the navbar can scroll to (adds the Services overview, which isn't a placeholder) */
+export type ScrollTarget = SectionId | "services";
 
 /** Cleaning services */
 export const SERVICE_IDS = ["house", "bathroom", "garden", "waterTank", "sump", "septic"] as const;
@@ -31,6 +33,9 @@ export type ShiftId = (typeof SHIFT_IDS)[number];
 /** Pest control services — one page, six pests */
 export const PEST_IDS = ["cockroach", "termite", "bedbug", "ant", "snake", "mosquito"] as const;
 export type PestId = (typeof PEST_IDS)[number];
+/** Construction services — one page, six trades */
+export const BUILD_IDS = ["demolition", "renovation", "masonry", "tiles", "painting", "welding"] as const;
+export type BuildId = (typeof BUILD_IDS)[number];
 export const ALL_SERVICE_IDS = [...SERVICE_IDS, ...TECH_SERVICE_IDS] as const;
 export type ServiceId = (typeof ALL_SERVICE_IDS)[number];
 
@@ -42,20 +47,23 @@ export const TECH_PATH = "/services/technical";
 export const SHIFT_PATH = "/services/shifting";
 /** Dedicated page for the pest control services */
 export const PEST_PATH = "/services/pest-control";
+/** Dedicated page for the construction services */
+export const BUILD_PATH = "/services/construction";
 export const serviceAnchor = (id: string) => `service-${id}`;
 
 export const whatsappLink = (message: string) =>
   `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(message)}`;
 
-/** Navbar items, in order: About · Cleaning · Technical · Shifting · Pest Control · Gallery */
+/** Navbar items, in order: About · Cleaning · Technical · Shifting · Other Services · Gallery
+ *  ("Other Services" groups Pest Control and Construction; on its own it scrolls to the home Services section) */
 export type NavItem =
-  | { id: "about" | "gallery"; section: SectionId }
-  | { id: "cleaning" | "technical" | "shifting" | "pest"; href: string };
+  | { id: "about" | "gallery" | "more"; section: ScrollTarget }
+  | { id: "cleaning" | "technical" | "shifting"; href: string };
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: "about", section: "about" },
   { id: "cleaning", href: CLEANING_PATH },
   { id: "technical", href: TECH_PATH },
   { id: "shifting", href: SHIFT_PATH },
-  { id: "pest", href: PEST_PATH },
+  { id: "more", section: "services" },
   { id: "gallery", section: "gallery" },
 ];

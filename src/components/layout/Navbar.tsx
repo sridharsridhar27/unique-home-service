@@ -11,6 +11,8 @@ import LanguageToggle from "@/components/ui/LanguageToggle";
 import Wordmark from "@/components/ui/Wordmark";
 import { MENU_ICON } from "@/components/services/icons";
 import {
+  BUILD_IDS,
+  BUILD_PATH,
   CLEANING_PATH,
   NAV_ITEMS,
   SERVICE_IDS,
@@ -23,8 +25,9 @@ import {
   TECH_SERVICE_IDS,
   serviceAnchor,
   whatsappLink,
+  type BuildId,
   type NavItem,
-  type SectionId,
+  type ScrollTarget,
   type ServiceId,
   type PestId,
   type ShiftId,
@@ -34,11 +37,20 @@ import { cn } from "@/lib/utils";
 const MENU_ORIGIN = "calc(100% - 2.25rem) 2.75rem"; // circle reveal starts at the menu button
 
 /** the services listed under "Cleaning Services" / "Technical Services" (hover on desktop, expand on phones) */
-const SUB_LINKS: Partial<Record<NavItem["id"], { id: ServiceId | ShiftId | PestId; href: string }[]>> = {
+type SubLink = { id: ServiceId | ShiftId | PestId | BuildId; href: string };
+const SUB_LINKS: Partial<Record<NavItem["id"], SubLink[]>> = {
   cleaning: SERVICE_IDS.map((id) => ({ id, href: `${CLEANING_PATH}#${serviceAnchor(id)}` })),
   technical: TECH_SERVICE_IDS.map((id) => ({ id, href: `${TECH_PATH}#${id}` })),
   shifting: SHIFT_IDS.map((id) => ({ id, href: `${SHIFT_PATH}#${id}` })),
-  pest: PEST_IDS.map((id) => ({ id, href: `${PEST_PATH}#${id}` })),
+};
+
+/** "Other Services": Pest Control and Construction, each a heading (to its page) with its services below */
+type Group = { key: "pestTitle" | "buildTitle"; href: string; links: SubLink[] };
+const GROUPS: Partial<Record<NavItem["id"], Group[]>> = {
+  more: [
+    { key: "pestTitle", href: PEST_PATH, links: PEST_IDS.map((id) => ({ id, href: `${PEST_PATH}#${id}` })) },
+    { key: "buildTitle", href: BUILD_PATH, links: BUILD_IDS.map((id) => ({ id, href: `${BUILD_PATH}#${id}` })) },
+  ],
 };
 
 export default function Navbar() {
@@ -91,7 +103,8 @@ export default function Navbar() {
     e.preventDefault();
     goTo(item.section);
   };
-  const isActive = (item: NavItem) => !("section" in item) && pathname === item.href;
+  const isActive = (item: NavItem) =>
+    "section" in item ? (GROUPS[item.id]?.some((g) => g.href === pathname) ?? false) : pathname === item.href;
   // a service link for the page we're already on: just change the #hash so the page
   // reacts (switches the service and scrolls to it) instead of a router navigation
   const onSubClick = (e: React.MouseEvent, href: string) => {
@@ -110,7 +123,7 @@ export default function Navbar() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  const goTo = (target: SectionId | "top") => {
+  const goTo = (target: ScrollTarget | "top") => {
     setOpen(false);
     requestAnimationFrame(() => {
       if (lenis) {
@@ -154,7 +167,8 @@ export default function Navbar() {
             {/* ── Desktop links (≥1280px) ── */}
             <ul className="hidden items-center gap-1 xl:flex">
               {NAV_ITEMS.map((item) => {
-                const subs = SUB_LINKS[item.id];
+                const groups = GROUPS[item.id];
+                const subs = SUB_LINKS[item.id] ?? (groups ? [] : undefined);
                 return (
                   <li key={item.id} className="group/nav relative">
                     <Link
@@ -176,8 +190,63 @@ export default function Navbar() {
                       )}
                     </Link>
 
+                    {/* "Other Services": two groups side by side */}
+                    {groups && (
+                      <div
+                        className={cn(
+                          "invisible absolute right-0 top-full translate-y-2 pt-3 opacity-0 transition-all duration-300 ease-out",
+                          "group-hover/nav:visible group-hover/nav:translate-y-0 group-hover/nav:opacity-100",
+                          "group-focus-within/nav:visible group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
+                        )}
+                      >
+                        <div className="grid w-[540px] grid-cols-2 gap-2 rounded-[22px] bg-cream-50 p-2 shadow-[0_24px_60px_-20px_rgb(10_31_25/0.45)] ring-1 ring-brand-500/10">
+                          {groups.map((g) => (
+                            <div key={g.key} className="rounded-2xl bg-white/60 p-1.5 ring-1 ring-brand-500/5">
+                              <Link
+                                href={g.href}
+                                onClick={(e) => (e.currentTarget as HTMLElement).blur()}
+                                className="group/head mb-1 flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition-colors hover:bg-cream-200/70"
+                              >
+                                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-sage-600 ta:text-[11.5px] ta:tracking-normal">{t.menu[g.key]}</span>
+                                <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-ink-soft group-hover/head:text-brand-500">
+                                  {t.menu.viewAll}
+                                  <ArrowUpRight className="size-3.5" />
+                                </span>
+                              </Link>
+                              <ul className="grid gap-0.5">
+                                {g.links.map((sub, k) => {
+                                  const Icon = MENU_ICON[sub.id];
+                                  return (
+                                    <li
+                                      key={sub.id}
+                                      className="translate-y-1 opacity-0 transition-all duration-300 group-hover/nav:translate-y-0 group-hover/nav:opacity-100 group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
+                                      style={{ transitionDelay: `${40 + k * 30}ms` }}
+                                    >
+                                      <Link
+                                        href={sub.href}
+                                        onClick={(e) => {
+                                          (e.currentTarget as HTMLElement).blur();
+                                          onSubClick(e, sub.href);
+                                        }}
+                                        className="group/sub flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13.5px] font-semibold text-ink transition-colors hover:bg-cream-200/70 ta:text-[12.5px]"
+                                      >
+                                        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-cream-200/70 text-brand-500 transition-colors group-hover/sub:bg-brand-500 group-hover/sub:text-cream-100">
+                                          <Icon className="size-3.5" />
+                                        </span>
+                                        <span className="min-w-0 leading-tight">{t.serviceNames[sub.id]}</span>
+                                      </Link>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {/* hover dropdown with every service in this group */}
-                    {subs && (
+                    {subs && subs.length > 0 && (
                       <div
                         className={cn(
                           "invisible absolute left-1/2 top-full -translate-x-1/2 translate-y-2 pt-3 opacity-0 transition-all duration-300 ease-out",
@@ -275,7 +344,8 @@ export default function Navbar() {
         <div className="relative mx-auto flex h-full max-w-xl flex-col overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-28">
           <ul>
             {NAV_ITEMS.map((item, i) => {
-              const subs = SUB_LINKS[item.id];
+              const groups = GROUPS[item.id];
+              const subs = SUB_LINKS[item.id] ?? (groups ? [] : undefined);
               const isOpen = expanded === item.id;
               return (
                 <li
@@ -327,7 +397,44 @@ export default function Navbar() {
                       )}
                     >
                       <div className="overflow-hidden">
-                        <ul className="grid grid-cols-2 gap-1.5 pb-4">
+                        {groups?.map((g) => (
+                          <div key={g.key} className="pb-4">
+                            <Link
+                              href={g.href}
+                              onClick={leavePage}
+                              className="mb-2 flex items-center justify-between rounded-xl px-1 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-sage-600 ta:text-[12.5px] ta:tracking-normal"
+                            >
+                              {t.menu[g.key]}
+                              <span className="flex items-center gap-1 text-[12px] font-semibold normal-case tracking-normal text-ink-soft">
+                                {t.menu.viewAll}
+                                <ArrowUpRight className="size-3.5" />
+                              </span>
+                            </Link>
+                            <ul className="grid grid-cols-2 gap-1.5">
+                              {g.links.map((sub) => {
+                                const Icon = MENU_ICON[sub.id];
+                                return (
+                                  <li key={sub.id}>
+                                    <Link
+                                      href={sub.href}
+                                      onClick={(e) => {
+                                        leavePage();
+                                        onSubClick(e, sub.href);
+                                      }}
+                                      className="flex h-full min-h-12 items-center gap-2.5 rounded-xl bg-white/70 px-3 py-2 text-[13px] font-semibold leading-tight text-ink ring-1 ring-brand-500/10 active:bg-cream-200 ta:text-[12px]"
+                                    >
+                                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-cream-200/70 text-brand-500">
+                                        <Icon className="size-3.5" />
+                                      </span>
+                                      <span className="min-w-0">{t.serviceNames[sub.id]}</span>
+                                    </Link>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        ))}
+                        <ul className={cn("grid grid-cols-2 gap-1.5 pb-4", groups && "hidden")}>
                           {subs.map((sub) => {
                             const Icon = MENU_ICON[sub.id];
                             return (

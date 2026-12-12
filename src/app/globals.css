@@ -446,6 +446,17 @@ html[lang="ta"] .hero-line {
   50% { clip-path: circle(19% at 68% 70%); }
   75% { clip-path: circle(19% at 30% 70%); }
 }
+/* construction card: the house rises from blueprint to real, behind a glowing build line */
+@keyframes ov-build {
+  0%, 10% { clip-path: inset(100% 0 0 0); opacity: 1; }
+  66%, 90% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 0); opacity: 0; }
+}
+@keyframes ov-build-line {
+  0%, 10% { top: 100%; opacity: 1; }
+  66% { top: 0%; opacity: 1; }
+  70%, 100% { top: 0%; opacity: 0; }
+}
 @keyframes ov-lens-ring {
   0%, 100% { left: 24%; top: 36%; }
   25% { left: 74%; top: 30%; }
