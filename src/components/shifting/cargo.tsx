@@ -1,7 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { RoundedBox } from "@react-three/drei";
+import * as THREE from "three";
+import { getBrand, type Brand } from "./brand";
 import type { ShiftId } from "@/lib/site";
 
 /* ── tiny building blocks ── */
@@ -20,7 +22,41 @@ function Block({ size, at, color, r = 0.04, rough = 0.75 }: Box) {
 const WOOD = "#c79a6c";
 const WOOD_DARK = "#a57a52";
 const CARTON = "#caa271";
-const TAPE = "#ead7ac";
+
+/**
+ * A printed graphic (brand stamp, tape, tag) laid on a surface. Flat, a hair above the face,
+ * never casts a shadow (MoveCanvas's Shadowed skips meshes marked `decal`).
+ */
+export function Print({
+  tex,
+  size,
+  at,
+  rot = [0, 0, 0],
+  solid = false,
+}: {
+  tex: keyof Brand;
+  size: [number, number];
+  at: V3;
+  rot?: V3;
+  solid?: boolean;
+}) {
+  const map = useMemo(() => getBrand()?.[tex] ?? null, [tex]);
+  if (!map) return null;
+  return (
+    <mesh position={at} rotation={rot} userData={{ decal: true }} renderOrder={1}>
+      <planeGeometry args={size} />
+      <meshStandardMaterial
+        map={map}
+        transparent={!solid}
+        alphaTest={solid ? 0 : 0.08}
+        roughness={0.8}
+        polygonOffset
+        polygonOffsetFactor={-2}
+        side={THREE.FrontSide}
+      />
+    </mesh>
+  );
+}
 
 /* ── furniture & appliances (local origin = floor, centred) ── */
 export function Sofa() {
@@ -139,16 +175,25 @@ export function Suitcase() {
     <group>
       <Block size={[0.4, 0.55, 0.2]} at={[0, 0.3, 0]} color="#3e7a5c" r={0.05} />
       <Block size={[0.14, 0.06, 0.03]} at={[0, 0.61, 0]} color="#1d2522" />
+      {/* "Unique Home Service" luggage tag hanging off the handle */}
+      <Print tex="tag" size={[0.16, 0.1]} at={[0.09, 0.5, 0.106]} rot={[0, 0, -0.18]} />
     </group>
   );
 }
 
 /** A sealed carton with a tape strip. */
+/** A sealed carton: brand stamp on the front and side, branded packing tape on top. */
 export function Carton({ s = [0.42, 0.34, 0.36] }: { s?: V3 }) {
+  const [w, h, d] = s;
+  const ratio = 512 / 288; // stamp texture aspect
+  const front = Math.min(w * 0.8, h * 0.66 * ratio);
+  const side = Math.min(d * 0.8, h * 0.66 * ratio);
   return (
     <group>
-      <Block size={s} at={[0, s[1] / 2, 0]} color={CARTON} r={0.015} rough={0.9} />
-      <Block size={[s[0] + 0.004, 0.006, 0.1]} at={[0, s[1] + 0.001, 0]} color={TAPE} r={0.002} />
+      <Block size={s} at={[0, h / 2, 0]} color={CARTON} r={0.015} rough={0.9} />
+      <Print tex="stamp" size={[front, front / ratio]} at={[0, h * 0.48, d / 2 + 0.003]} />
+      <Print tex="stamp" size={[side, side / ratio]} at={[w / 2 + 0.003, h * 0.48, 0]} rot={[0, Math.PI / 2, 0]} />
+      <Print tex="tape" size={[w + 0.004, 0.1]} at={[0, h + 0.003, 0]} rot={[-Math.PI / 2, 0, 0]} solid />
     </group>
   );
 }

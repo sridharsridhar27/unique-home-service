@@ -6,21 +6,21 @@ import { ArrowUpRight, Sparkles } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import HouseScene from "@/components/services/HouseScene";
 import MiniWipe from "@/components/services/MiniWipe";
-import { SERVICE_ICON, SHIFT_ICON } from "@/components/services/icons";
+import { PEST_ICON, SERVICE_ICON, SHIFT_ICON } from "@/components/services/icons";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { CLEANING_PATH, SERVICE_IDS, SHIFT_IDS, SHIFT_PATH, TECH_PATH, TECH_SERVICE_IDS, serviceAnchor } from "@/lib/site";
+import { CLEANING_PATH, PEST_IDS, PEST_PATH, SERVICE_IDS, SHIFT_IDS, SHIFT_PATH, TECH_PATH, TECH_SERVICE_IDS, serviceAnchor } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /*
  * Home page → Services overview.
- * Three matching category cards — Cleaning · Technical · Shifting. Each has a dark "stage" with a live
- * preview of its page (photo wipe · scanner · moving truck), a gently scrolling strip of its services
- * and one clear button. Side by side on desktop; a swipeable carousel on phones.
+ * Four matching category cards — Cleaning · Technical · Shifting · Pest control. Each has a dark "stage" with a
+ * live preview of its page (photo wipe · scanner · moving truck · UV lens), a gently scrolling strip of its
+ * services and one clear button. 2 × 2 wide cards on desktop (stage left, text right); a swipeable carousel on phones.
  */
 
 type Icon = ComponentType<{ className?: string }>;
 type Category = {
-  key: "cleaning" | "technical" | "shifting";
+  key: "cleaning" | "technical" | "shifting" | "pest";
   href: string;
   title: string;
   desc: string;
@@ -86,6 +86,16 @@ export default function Services() {
       links: SHIFT_IDS.map((id) => ({ href: `${SHIFT_PATH}#${id}`, label: t.serviceNames[id], Icon: SHIFT_ICON[id] })),
       stage: <MoveStage />,
     },
+    {
+      key: "pest",
+      href: PEST_PATH,
+      title: m.pestTitle,
+      desc: m.pestDesc,
+      cta: o.pestCta,
+      tag: o.pestTag,
+      links: PEST_IDS.map((id) => ({ href: `${PEST_PATH}#${id}`, label: t.serviceNames[id], Icon: PEST_ICON[id] })),
+      stage: <LensStage />,
+    },
   ];
 
   // phones: which card the carousel is showing (for the dots)
@@ -127,21 +137,21 @@ export default function Services() {
           {/* total count */}
           <div className="ov-reveal hidden items-center gap-4 rounded-2xl bg-canvas px-5 py-4 ring-1 ring-brand-500/10 lg:flex">
             <span className="font-display text-[2.6rem] font-extrabold leading-none text-brand-500">
-              {SERVICE_IDS.length + TECH_SERVICE_IDS.length + SHIFT_IDS.length}
+              {SERVICE_IDS.length + TECH_SERVICE_IDS.length + SHIFT_IDS.length + PEST_IDS.length}
             </span>
             <span className="text-[13px] font-semibold leading-tight text-ink-soft ta:text-[12px]">
               {o.count}
               <br />
-              <span className="text-sage-600">3 {o.categories}</span>
+              <span className="text-sage-600">{cats.length} {o.categories}</span>
             </span>
           </div>
         </div>
 
-        {/* ── Cards: carousel on phones / tablets, three columns on desktop ── */}
+        {/* ── Cards: carousel on phones / tablets, 2 × 2 (wide cards) on desktop ── */}
         <div
           ref={track}
           onScroll={onScroll}
-          className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] min-[360px]:-mx-5 min-[360px]:px-5 sm:-mx-8 sm:mt-12 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:px-0 lg:pb-0"
+          className="-mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] min-[360px]:-mx-5 min-[360px]:px-5 sm:-mx-8 sm:mt-12 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-6 lg:overflow-visible lg:px-0 lg:pb-0"
         >
           {cats.map((c, i) => (
             <CategoryCard key={c.key} c={c} n={i + 1} count={o.count} />
@@ -182,7 +192,7 @@ function CategoryCard({ c, n, count }: { c: Category; n: number; count: string }
     <article
       ref={card}
       onPointerMove={onMove}
-      className="ov-reveal group/card relative flex w-[84vw] max-w-[400px] shrink-0 snap-center flex-col overflow-hidden rounded-[30px] bg-white p-2.5 shadow-soft ring-1 ring-brand-500/10 transition-[transform,box-shadow] duration-500 sm:w-[46vw] lg:w-auto lg:max-w-none lg:hover:-translate-y-1.5 lg:hover:shadow-[0_30px_70px_-30px_rgb(23_61_50/0.45)]"
+      className="ov-reveal group/card relative flex w-[84vw] max-w-[400px] shrink-0 snap-center flex-col overflow-hidden rounded-[30px] bg-white p-2.5 shadow-soft ring-1 ring-brand-500/10 transition-[transform,box-shadow] duration-500 sm:w-[46vw] lg:w-auto lg:max-w-none lg:flex-row lg:hover:-translate-y-1.5 lg:hover:shadow-[0_30px_70px_-30px_rgb(23_61_50/0.45)]"
     >
       {/* cursor light */}
       <div
@@ -192,7 +202,7 @@ function CategoryCard({ c, n, count }: { c: Category; n: number; count: string }
       />
 
       {/* stage */}
-      <Link href={c.href} aria-label={c.cta} className="relative block aspect-[4/3] overflow-hidden rounded-[22px] bg-brand-900">
+      <Link href={c.href} aria-label={c.cta} className="relative block aspect-[4/3] shrink-0 overflow-hidden rounded-[22px] bg-brand-900 lg:aspect-auto lg:min-h-[330px] lg:w-[47%]">
         <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover/card:scale-[1.04]">{c.stage}</div>
         <span className="absolute left-3 top-3 z-[1] flex items-center gap-1.5 rounded-full bg-brand-900/70 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-100 ring-1 ring-cream-100/15 backdrop-blur-md ta:text-[10.5px] ta:tracking-normal">
           <Sparkles className="size-3.5 text-cream-300" />
@@ -201,7 +211,7 @@ function CategoryCard({ c, n, count }: { c: Category; n: number; count: string }
       </Link>
 
       {/* body */}
-      <div className="relative flex flex-1 flex-col px-3 pb-3 pt-5 sm:px-4">
+      <div className="relative flex min-w-0 flex-1 flex-col px-3 pb-3 pt-5 sm:px-4 lg:pb-2 lg:pl-5 lg:pr-3 lg:pt-4">
         <span aria-hidden className="pointer-events-none absolute right-4 top-3 font-display text-[64px] font-extrabold leading-none text-transparent [-webkit-text-stroke:1.25px_rgb(23_61_50/0.12)]">
           {String(n).padStart(2, "0")}
         </span>
@@ -222,7 +232,7 @@ function CategoryCard({ c, n, count }: { c: Category; n: number; count: string }
           href={c.href}
           className="group/cta flex items-center justify-between gap-3 rounded-2xl bg-brand-500 py-2 pl-5 pr-2 text-[14px] font-bold text-cream-100 shadow-glow transition-colors hover:bg-brand-600 ta:text-[13px]"
         >
-          <span className="truncate">{c.cta}</span>
+          <span className="min-w-0 py-1 leading-tight">{c.cta}</span>
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-cream-100 text-brand-500 transition-transform duration-300 group-hover/cta:rotate-45">
             <ArrowUpRight className="size-4" />
           </span>
@@ -287,6 +297,46 @@ function ScanStage() {
         <div className="absolute inset-x-0 bottom-0 h-full bg-gradient-to-b from-transparent to-cream-300/25" />
         <div className="absolute inset-x-0 bottom-0 h-0.5 bg-[#c8ffd9] shadow-[0_0_14px_2px_rgb(141_191_159/0.9)]" />
       </div>
+    </div>
+  );
+}
+
+/** Pest control: a UV lens drifts over a dark wall; the pests hiding there light up inside it. */
+function LensStage() {
+  // where each pest hides on the wall (left %, top %, rotation)
+  const spots: [number, number, number][] = [
+    [20, 30, -20],
+    [30, 44, 35],
+    [72, 26, 10],
+    [80, 38, -40],
+    [62, 72, 60],
+    [32, 72, -15],
+  ];
+  const pests = (glow: boolean) =>
+    PEST_IDS.map((id, i) => {
+      const Icon = PEST_ICON[id];
+      const [x, y, r] = spots[i];
+      return (
+        <span key={id} className="absolute aspect-square w-[11%] -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%`, rotate: `${r}deg` }}>
+          <Icon className={cn("size-full", glow ? "text-[#dcff7a] drop-shadow-[0_0_8px_rgb(185_255_74/0.9)]" : "text-cream-100/[0.08]")} />
+        </span>
+      );
+    });
+  return (
+    <div aria-hidden className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#2a5f4c,#0f2b23_75%)]">
+      {/* wall tiles + skirting + a crack, as the eye sees them */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgb(141_191_159/0.07)_1px,transparent_1px),linear-gradient(90deg,rgb(141_191_159/0.07)_1px,transparent_1px)] bg-size-[34px_34px]" />
+      <div className="absolute inset-x-0 bottom-[16%] h-[3%] bg-cream-100/10" />
+      <svg viewBox="0 0 100 75" className="absolute inset-0 size-full" preserveAspectRatio="none">
+        <path d="M58 63 L61 55 L59 48 L63 40" stroke="rgb(245 242 233 / 0.12)" strokeWidth="0.5" fill="none" />
+      </svg>
+      {pests(false)}
+      {/* the lens: what's inside the circle is the UV view */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,#4b3190,#1d1238)] [clip-path:circle(19%_at_24%_36%)] motion-safe:animate-[ov-lens-clip_9s_ease-in-out_infinite]">
+        <div className="absolute inset-0 bg-[linear-gradient(rgb(185_164_255/0.1)_1px,transparent_1px),linear-gradient(90deg,rgb(185_164_255/0.1)_1px,transparent_1px)] bg-size-[34px_34px]" />
+        {pests(true)}
+      </div>
+      <div className="absolute aspect-square w-[33.6%] -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_rgb(220_206_255/0.9),0_0_0_7px_rgb(220_206_255/0.12),0_0_28px_6px_rgb(120_80_230/0.45)] [left:24%] [top:36%] motion-safe:animate-[ov-lens-ring_9s_ease-in-out_infinite]" />
     </div>
   );
 }

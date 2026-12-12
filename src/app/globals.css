@@ -439,3 +439,33 @@ html[lang="ta"] .hero-line {
 @keyframes ov-wheel {
   to { transform: rotate(360deg); }
 }
+/* pest card: the UV lens drifts over the wall (the clip circle and the ring share one path) */
+@keyframes ov-lens-clip {
+  0%, 100% { clip-path: circle(19% at 24% 36%); }
+  25% { clip-path: circle(19% at 74% 30%); }
+  50% { clip-path: circle(19% at 68% 70%); }
+  75% { clip-path: circle(19% at 30% 70%); }
+}
+@keyframes ov-lens-ring {
+  0%, 100% { left: 24%; top: 36%; }
+  25% { left: 74%; top: 30%; }
+  50% { left: 68%; top: 70%; }
+  75% { left: 30%; top: 70%; }
+}
+
+/* ── About: light running around the portrait arch ── */
+@property --ab-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes ab-sheen {
+  to { --ab-a: 360deg; }
+}
+.ab-sheen {
+  background: conic-gradient(from var(--ab-a), transparent 0deg 250deg, rgb(141 191 159 / 0.9) 300deg, #ffffff 320deg, rgb(141 191 159 / 0.9) 340deg, transparent 360deg);
+  animation: ab-sheen 6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-sheen { animation: none; background: rgb(141 191 159 / 0.5); }
+}

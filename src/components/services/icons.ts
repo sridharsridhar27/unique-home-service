@@ -3,7 +3,9 @@ import {
   AirVent, Armchair, Bath, Boxes, Cctv, Droplets, Flame, House, Laptop, Refrigerator,
   Sprout, Truck, WashingMachine, Waves, Wind, Wrench, Zap,
 } from "lucide-react";
-import type { ServiceId, ShiftId } from "@/lib/site";
+import type { PestId, ServiceId, ShiftId } from "@/lib/site";
+import { FaMosquito } from "react-icons/fa6";
+import { GiAnt, GiLongAntennaeBug, GiMite, GiSnake, GiSpottedBug } from "react-icons/gi";
 
 /** One icon per service — used by the navbar menu, the overview cards and the service pages. */
 export const SERVICE_ICON: Record<ServiceId, ComponentType<{ className?: string }>> = {
@@ -31,5 +33,15 @@ export const SHIFT_ICON: Record<ShiftId, ComponentType<{ className?: string }>> 
   goods: Boxes,
 };
 
+/** Pest control services. */
+export const PEST_ICON: Record<PestId, ComponentType<{ className?: string }>> = {
+  cockroach: GiLongAntennaeBug,
+  termite: GiSpottedBug,
+  bedbug: GiMite,
+  ant: GiAnt,
+  snake: GiSnake,
+  mosquito: FaMosquito,
+};
+
 /** Every service that can appear in the navbar menus. */
-export const MENU_ICON = { ...SERVICE_ICON, ...SHIFT_ICON };
+export const MENU_ICON = { ...SERVICE_ICON, ...SHIFT_ICON, ...PEST_ICON };

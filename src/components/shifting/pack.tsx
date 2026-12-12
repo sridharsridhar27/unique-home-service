@@ -4,7 +4,7 @@ import { useRef, type ReactNode, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { Piece, sizeOf, type Placed, type Tag } from "./cargo";
+import { Piece, Print, sizeOf, type Placed, type Tag } from "./cargo";
 import { LOAD, PACK, SURVEY, UNLOAD, clamp01, smooth, stagger } from "./config";
 
 type Smoothed = { current: number };
@@ -75,11 +75,16 @@ function Wrap({ size, easedRef, window: [a, b], done }: { size: [number, number,
           <meshStandardMaterial map={BUBBLES} color="#ffffff" transparent opacity={0.82} roughness={0.25} />
         </RoundedBox>
       </group>
+      {/* branded packing tape snapped around the wrap */}
       <group ref={tape} position={[0, h * 0.55, 0]} visible={false}>
         <mesh>
           <boxGeometry args={[w + 0.08, 0.07, d + 0.08]} />
           <meshStandardMaterial color="#ead7ac" roughness={0.5} />
         </mesh>
+        <Print tex="tape" size={[w + 0.08, 0.07]} at={[0, 0, (d + 0.08) / 2 + 0.002]} solid />
+        <Print tex="tape" size={[d + 0.08, 0.07]} at={[(w + 0.08) / 2 + 0.002, 0, 0]} rot={[0, Math.PI / 2, 0]} solid />
+        <Print tex="tape" size={[w + 0.08, 0.07]} at={[0, 0, -(d + 0.08) / 2 - 0.002]} rot={[0, Math.PI, 0]} solid />
+        <Print tex="tape" size={[d + 0.08, 0.07]} at={[-(w + 0.08) / 2 - 0.002, 0, 0]} rot={[0, -Math.PI / 2, 0]} solid />
       </group>
     </>
   );

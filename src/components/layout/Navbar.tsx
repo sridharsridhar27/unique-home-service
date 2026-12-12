@@ -14,6 +14,8 @@ import {
   CLEANING_PATH,
   NAV_ITEMS,
   SERVICE_IDS,
+  PEST_IDS,
+  PEST_PATH,
   SHIFT_IDS,
   SHIFT_PATH,
   SITE,
@@ -24,6 +26,7 @@ import {
   type NavItem,
   type SectionId,
   type ServiceId,
+  type PestId,
   type ShiftId,
 } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -31,10 +34,11 @@ import { cn } from "@/lib/utils";
 const MENU_ORIGIN = "calc(100% - 2.25rem) 2.75rem"; // circle reveal starts at the menu button
 
 /** the services listed under "Cleaning Services" / "Technical Services" (hover on desktop, expand on phones) */
-const SUB_LINKS: Partial<Record<NavItem["id"], { id: ServiceId | ShiftId; href: string }[]>> = {
+const SUB_LINKS: Partial<Record<NavItem["id"], { id: ServiceId | ShiftId | PestId; href: string }[]>> = {
   cleaning: SERVICE_IDS.map((id) => ({ id, href: `${CLEANING_PATH}#${serviceAnchor(id)}` })),
   technical: TECH_SERVICE_IDS.map((id) => ({ id, href: `${TECH_PATH}#${id}` })),
   shifting: SHIFT_IDS.map((id) => ({ id, href: `${SHIFT_PATH}#${id}` })),
+  pest: PEST_IDS.map((id) => ({ id, href: `${PEST_PATH}#${id}` })),
 };
 
 export default function Navbar() {

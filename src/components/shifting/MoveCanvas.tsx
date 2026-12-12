@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import type { ShiftId } from "@/lib/site";
-import { HOME_SETS, TRUCK_SETS } from "./cargo";
+import { HOME_SETS, Print, TRUCK_SETS } from "./cargo";
 import { Items, LabelLayer, ScanSweep, type TagLabels } from "./pack";
 import { DRIVE_FROM, DRIVE_TO, LOAD, UNLOAD, driveT, lerp, smooth, type Layout, type Progress } from "./config";
 
@@ -56,7 +56,8 @@ function Shadowed({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     g.current?.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) {
-        o.castShadow = true;
+        // printed graphics (decals) lie flat on a surface: they shouldn't cast shadows
+        o.castShadow = !o.userData.decal;
         o.receiveShadow = true;
       }
     });
@@ -244,7 +245,7 @@ function Straps({ easedRef }: { easedRef: Smoothed }) {
   });
   return (
     <group ref={g} visible={false}>
-      {[-0.65, 0.05].map((x) => (
+      {[-0.72, 0.6].map((x) => (
         <group key={x} position={[x, 0.04, 0]}>
           {/* over the top and down the glass side */}
           <mesh position={[0, 1.42, 0]}>
@@ -360,6 +361,9 @@ function Truck({ easedRef, cargo, layout }: { easedRef: Smoothed; cargo: ShiftId
           <boxGeometry args={[0.36, 0.3, 0.01]} />
           <meshStandardMaterial color="#9fc4b0" roughness={0.1} />
         </mesh>
+        {/* name badge on both cab doors */}
+        <Print tex="door" size={[0.34, 0.17]} at={[0.84, 0.67, 0.533]} />
+        <Print tex="door" size={[0.34, 0.17]} at={[0.84, 0.67, -0.533]} rot={[0, Math.PI, 0]} />
         <mesh position={[1.27, 0.62, 0.36]}>
           <boxGeometry args={[0.02, 0.1, 0.16]} />
           <meshBasicMaterial color="#fff3c4" toneMapped={false} />
@@ -406,10 +410,15 @@ function Truck({ easedRef, cargo, layout }: { easedRef: Smoothed; cargo: ShiftId
               <meshStandardMaterial color="#173d32" roughness={0.5} />
             </mesh>
           ))}
-          <mesh position={[0, 1.25, -0.54]}>
-            <boxGeometry args={[1.72, 0.12, 0.01]} />
-            <meshStandardMaterial color="#8dbf9f" />
-          </mesh>
+          {/* ── "Unique Home Service" livery ── */}
+          {/* name band across the top of the glass side (faces the camera) */}
+          <Print tex="band" size={[1.72, 0.376]} at={[0, 1.25, 0.538]} solid />
+          {/* big name on the outside of the far wall (seen from the phone camera above) */}
+          <Print tex="wall" size={[1.62, 0.506]} at={[0, 0.86, -0.537]} rot={[0, Math.PI, 0]} />
+          {/* …and on its inside, seen through the glass above the load */}
+          <Print tex="wall" size={[1.4, 0.44]} at={[0, 1.16, -0.503]} />
+          {/* roof strip along the length of the box (seen from above on phones) */}
+          <Print tex="roof" size={[1.6, 0.25]} at={[0, 1.484, 0]} rot={[-Math.PI / 2, 0, 0]} solid />
           <Straps easedRef={easedRef} />
           {/* the load */}
           <group position={[0, 0.04, 0]}>
