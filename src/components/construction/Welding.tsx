@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { lerp, span, timeline, type Clock, type V3 } from "./config";
 import { cementTexture, dissolveMaterial, labelTexture, type Dissolve } from "./materials";
+import Worker, { gripOn, path, type Body } from "./Worker";
 
 /*
  * Welding — a steel gate fabricated on trestles:
@@ -13,6 +14,8 @@ import { cementTexture, dissolveMaterial, labelTexture, type Dissolve } from "./
  *   3 Grind    the grinder smooths the welds (a long stream of sparks)
  *   4 Prime    red-oxide primer, then the finish coat — and the gate is stood up, ready to fit
  * Everything is worked out from the clock alone, so dragging the build handle backwards replays it exactly.
+ * Two welders on either side of the trestles: the one at the back measures, cuts and welds the back two rows of joints;
+ * the one at the front welds and grinds the front row. They prime and paint a half each, then stand the gate up together.
  */
 
 const { starts: S, durations: D } = timeline("welding");
@@ -55,11 +58,28 @@ const JOINTS_LOCAL: [number, number][] = [
     [p.x, -GH / 2 + T] as [number, number],
   ]),
 ];
-const JOINTS: V3[] = JOINTS_LOCAL.map(([x, y]) => [x, TOP_Y + 0.004, -y]);
+const ALL: V3[] = JOINTS_LOCAL.map(([x, y]) => [x, TOP_Y + 0.004, -y]);
+/** who welds a joint: 0 = the welder at the back (back + middle rows), 1 = the welder at the front (front row) */
+const ownerOf = (p: V3): number => (p[2] > 0.2 ? 1 : 0);
+const BACK_ROW = ALL.filter((p) => ownerOf(p) === 0).sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+const FRONT_ROW = ALL.filter((p) => ownerOf(p) === 1).sort((a, b) => a[0] - b[0]);
+/** welding order: two back joints, then one front joint — both men working left to right at once */
+const JOINTS: V3[] = (() => {
+  const out: V3[] = [];
+  let a = 0;
+  let b = 0;
+  while (a < BACK_ROW.length || b < FRONT_ROW.length) {
+    if (a < BACK_ROW.length) out.push(BACK_ROW[a++]);
+    if (a < BACK_ROW.length) out.push(BACK_ROW[a++]);
+    if (b < FRONT_ROW.length) out.push(FRONT_ROW[b++]);
+  }
+  return out;
+})();
+const OWNER = JOINTS.map(ownerOf);
 const NJ = JOINTS.length;
 const weldAt = (i: number) => WELD[0] + (i / NJ) * (WELD[1] - WELD[0]);
-/** the grinder visits the six main joints */
-const GRINDS = [0, 1, 2, 3, 4, 5];
+/** the grinder (front welder) smooths the front row, left to right */
+const GRINDS = FRONT_ROW.slice(0, 6).map((p) => JOINTS.indexOf(p));
 const grindAt = (k: number) => GRIND[0] + (k / GRINDS.length) * (GRIND[1] - GRIND[0]);
 const CUT_AT = 1.55;
 const CUT: V3 = [GW / 2 + 0.02, TOP_Y, -(GH / 2 - T / 2)];
@@ -97,18 +117,86 @@ const SPARKS: Spark[] = (() => {
 })();
 const G = 9.8;
 
+/* ── the two welders ── */
+/** the joint each welder is on at time t (his latest one, or his first) */
+function jointFor(who: number, t: number) {
+  const i = Math.min(NJ - 1, Math.max(0, Math.floor(((t - WELD[0]) / (WELD[1] - WELD[0])) * NJ)));
+  for (let j = i; j >= 0; j--) if (OWNER[j] === who) return j;
+  return OWNER.indexOf(who);
+}
+const grindIndex = (t: number) => Math.min(GRINDS.length - 1, Math.max(0, Math.floor(((t - GRIND[0]) / (GRIND[1] - GRIND[0])) * GRINDS.length)));
+/** primer, then the finish coat: the brushes move left → right with the colour */
+const brushX = (t: number) => (t < PAINT[0] ? lerp(-GW / 2, GW / 2, span(t, PRIMER[0], PRIMER[1])) : lerp(-GW / 2, GW / 2, span(t, PAINT[0], PAINT[1])));
+const BRUSHING = [PRIMER[0] - 0.1, PAINT[1] + 0.1] as const;
+const SIDE_Z = [-0.82, 0.88];
+const SIDE_FACE = [0, Math.PI];
+const smoothX = (f: (t: number) => number, t: number) => {
+  let s = 0;
+  for (let k = -2; k <= 2; k++) s += f(t + k * 0.12);
+  return s / 5;
+};
+const tapeEnd = (t: number) => -GW / 2 + GW * span(t, 0.9, 1.5);
+
+function welderBody(who: number) {
+  const z = SIDE_Z[who];
+  const face = SIDE_FACE[who];
+  const work = (x: number, lean = 0.42): Body => ({ x, z, face, lean, crouch: 0.12 });
+  const intro = who === 0
+    ? path([
+        { t: 0, x: -2.6, z, face: Math.PI / 2 },
+        { t: 0.85, x: -GW / 2 - 0.05, z, face, lean: 0.3 },
+        { t: 0.9, x: -GW / 2 - 0.05, z, face, lean: 0.3 },
+        { t: 1.5, x: GW / 2 - 0.1, z, face, lean: 0.3 }, // pulling the tape along the back bar
+        { t: 1.7, x: CUT[0] - 0.12, z, face, lean: 0.4 },
+        { t: CUT_AT + 0.75, x: CUT[0] - 0.12, z, face, lean: 0.4 },
+      ])
+    : path([
+        { t: 0, x: 2.6, z, face: -Math.PI / 2 },
+        { t: 1.0, x: 0.35, z, face, lean: 0.35 },
+        { t: S[1], x: 0.35, z, face, lean: 0.35 },
+      ]);
+  const weldX = (t: number) => JOINTS[jointFor(who, t)][0];
+  const lift = path([
+    { t: STAND[0] - 0.45, x: who === 0 ? 1.08 : -1.08, z: -0.15, face: who === 0 ? -Math.PI / 2 : Math.PI / 2, lean: 0.25, crouch: 0.2 },
+    { t: STAND[0] + 0.3, x: who === 0 ? 1.08 : -1.08, z: 0.35, face: who === 0 ? -Math.PI / 2 : Math.PI / 2, lean: 0.15 },
+    { t: STAND[1], x: who === 0 ? 1.1 : -1.1, z: 0.95, face: who === 0 ? -Math.PI / 2 : Math.PI / 2 },
+    { t: STAND[1] + 0.25, x: who === 0 ? 1.15 : -1.15, z: 1.05, face: who === 0 ? -0.7 : 0.7, thumb: 1 },
+    { t: S[3] + D[3], x: who === 0 ? 1.15 : -1.15, z: 1.05, face: who === 0 ? -0.7 : 0.7, thumb: 1 },
+  ]);
+  return (t: number): Body => {
+    if (t < S[1] - 0.15) return intro(t);
+    if (t < WELD[0]) return work(lerp(intro(S[1] - 0.15).x, smoothX(weldX, WELD[0]), span(t, S[1] - 0.15, WELD[0])));
+    if (t < GRIND[0] - 0.1) return work(smoothX(weldX, Math.min(t, WELD[1])));
+    if (t < GRIND[1] + 0.1) {
+      if (who === 1) return work(smoothX((tt) => JOINTS[GRINDS[grindIndex(tt)]][0], t) + 0.12);
+      return work(-0.15, 0.35);
+    }
+    if (t < BRUSHING[0]) return work(lerp(who === 1 ? JOINTS[GRINDS[GRINDS.length - 1]][0] : -0.15, -GW / 2 + 0.1, span(t, GRIND[1] + 0.1, BRUSHING[0])));
+    if (t < BRUSHING[1]) return work(smoothX(brushX, t) + (who === 0 ? -0.08 : 0.08), 0.45);
+    if (t < STAND[0] - 0.45) {
+      const from = work(GW / 2, 0.3);
+      const to = lift(STAND[0] - 0.45);
+      const k = span(t, BRUSHING[1], STAND[0] - 0.45);
+      return { x: lerp(from.x, to.x, k), z: lerp(from.z, to.z, k), face: lerp(face, to.face, k), lean: lerp(0.3, 0.25, k), crouch: 0.2 * k };
+    }
+    return lift(t);
+  };
+}
+const WELDERS = [welderBody(0), welderBody(1)];
+
 export const WELDING_SHOTS: { wide: [V3, V3][]; tall: [V3, V3][] } = {
+  // high side angles, so both welders and the gate between them stay in view
   wide: [
-    [[1.9, 2.3, 2.6], [0.1, 0.7, -0.1]],
-    [[1.2, 1.8, 1.7], [-0.15, 0.78, -0.1]],
-    [[-1.3, 1.75, 1.8], [0.1, 0.78, 0]],
-    [[1.6, 1.4, 3.6], [0, 0.55, 0.55]],
+    [[2.4, 2.5, 3.1], [0.1, 0.75, -0.1]],
+    [[2.75, 2.45, 1.25], [-0.15, 0.78, 0.0]],
+    [[-2.75, 2.4, 1.45], [0.15, 0.78, 0.1]],
+    [[2.1, 1.75, 4.3], [0, 0.75, 0.55]],
   ],
   tall: [
-    [[2.4, 3.1, 3.6], [0.1, 0.7, -0.1]],
-    [[1.6, 2.5, 2.6], [-0.15, 0.78, -0.1]],
-    [[-1.7, 2.4, 2.7], [0.1, 0.78, 0]],
-    [[2.0, 1.8, 4.8], [0, 0.55, 0.55]],
+    [[3.0, 3.2, 4.1], [0.1, 0.75, -0.1]],
+    [[3.6, 3.1, 1.7], [-0.15, 0.78, 0.0]],
+    [[-3.6, 3.0, 1.9], [0.15, 0.78, 0.1]],
+    [[2.6, 2.1, 5.7], [0, 0.75, 0.55]],
   ],
 };
 
@@ -144,6 +232,9 @@ export default function Welding({ clockRef }: { clockRef: Clock }) {
   const beads = useRef<THREE.InstancedMesh>(null);
   const hot = useRef<THREE.InstancedMesh>(null);
   const torch = useRef<THREE.Group>(null);
+  const torch2 = useRef<THREE.Group>(null);
+  const brushes = useRef<(THREE.Group | null)[]>([]);
+  const grip = useMemo(() => [0, 1, 2, 3].map(() => new THREE.Vector3()), []);
   const grinder = useRef<THREE.Group>(null);
   const disc = useRef<THREE.Mesh>(null);
   const arc = useRef<THREE.PointLight>(null);
@@ -283,18 +374,24 @@ export default function Welding({ clockRef }: { clockRef: Clock }) {
       if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
     }
 
-    // 2 · the welding torch hops from joint to joint; the arc flickers blue-white
-    const tr = torch.current;
+    // 2 · each welder's torch follows his joints; the arc flickers blue-white on whichever is welding
     let arcOn = 0;
-    if (tr) {
+    let lit: THREE.Group | null = null;
+    [torch.current, torch2.current].forEach((tr, who) => {
+      if (!tr) return;
       tr.visible = t > WELD[0] - 0.25 && t < WELD[1] + 0.25;
-      const i = Math.min(NJ - 1, Math.max(0, Math.floor(((t - WELD[0]) / (WELD[1] - WELD[0])) * NJ)));
+      const i = jointFor(who, t);
       const [x, y, z] = JOINTS[i];
       const age = t - weldAt(i);
-      arcOn = tr.visible && age >= 0 && age < 0.12 ? 1 : 0;
-      tr.position.set(x + 0.02, y + 0.03 + (arcOn ? 0 : 0.03), z + 0.02);
-      tr.rotation.set(0.6, 0.5, 0);
-    }
+      const on = tr.visible && age >= 0 && age < 0.12 ? 1 : 0;
+      tr.position.set(x + (who === 0 ? 0.02 : -0.02), y + 0.03 + (on ? 0 : 0.03), z + (who === 0 ? 0.02 : -0.02));
+      tr.rotation.set(who === 0 ? 0.6 : -0.6, who === 0 ? 0.5 : Math.PI + 0.5, 0);
+      if (on) {
+        arcOn = 1;
+        lit = tr;
+      }
+    });
+    const tr = lit as THREE.Group | null;
     if (arc.current) {
       arc.current.intensity = arcOn ? 3 + Math.random() * 4 : 0;
       if (tr) arc.current.position.copy(tr.position).add(d.set(0, 0.02, 0));
@@ -315,13 +412,20 @@ export default function Welding({ clockRef }: { clockRef: Clock }) {
         gr.position.set(CUT[0] + 0.02, CUT[1] + 0.06, CUT[2]);
         gr.rotation.set(0, 0, Math.PI / 2);
       } else if (grinding) {
-        const k = Math.min(GRINDS.length - 1, Math.max(0, Math.floor(((t - GRIND[0]) / (GRIND[1] - GRIND[0])) * GRINDS.length)));
-        const [x, y, z] = JOINTS[GRINDS[k]];
-        gr.position.set(x - 0.05, y + 0.05 + Math.sin(e * 30) * 0.002, z - 0.03);
-        gr.rotation.set(0, 0.4, 0.35);
+        const [x, y, z] = JOINTS[GRINDS[grindIndex(t)]];
+        gr.position.set(x + 0.05, y + 0.05 + Math.sin(e * 30) * 0.002, z + 0.03);
+        gr.rotation.set(0, Math.PI + 0.4, 0.35);
       }
     }
     if (disc.current) disc.current.rotation.y = e * 60;
+
+    // 4 · primer and paint go on with a brush each, a half of the gate per welder
+    brushes.current.forEach((b, who) => {
+      if (!b) return;
+      b.visible = t > BRUSHING[0] && t < BRUSHING[1];
+      b.position.set(brushX(t), TOP_Y + 0.03, (who === 0 ? -0.26 : 0.26) + Math.sin(e * 9 + who) * 0.17);
+      b.rotation.set(who === 0 ? -0.5 : 0.5, 0, Math.sin(e * 9 + who) * 0.15);
+    });
 
     // blueprint: drawn in, fades as the steel turns real
     const bp = span(t, 0.0, 0.4) * (1 - span(t, 1.4, S[1] + 0.3));
@@ -433,6 +537,75 @@ export default function Welding({ clockRef }: { clockRef: Clock }) {
           <meshStandardMaterial color="#c94c3c" roughness={0.5} />
         </mesh>
       </group>
+      {/* the front welder's torch */}
+      <group ref={torch2} visible={false}>
+        <mesh position={[0, 0.02, 0]}>
+          <cylinderGeometry args={[0.008, 0.012, 0.05, 12]} />
+          <meshStandardMaterial color="#b88a4a" metalness={0.8} roughness={0.3} />
+        </mesh>
+        <mesh position={[0.02, 0.09, 0.02]} rotation={[0.5, 0, -0.4]}>
+          <cylinderGeometry args={[0.014, 0.014, 0.12, 12]} />
+          <meshStandardMaterial color="#1f2423" roughness={0.5} />
+        </mesh>
+        <mesh position={[0.07, 0.19, 0.08]} rotation={[0.5, 0, -0.4]}>
+          <cylinderGeometry args={[0.02, 0.018, 0.14, 12]} />
+          <meshStandardMaterial color="#c94c3c" roughness={0.5} />
+        </mesh>
+      </group>
+      {/* paint brushes */}
+      {[0, 1].map((who) => (
+        <group
+          key={who}
+          ref={(g) => {
+            brushes.current[who] = g;
+          }}
+          visible={false}
+        >
+          <mesh position={[0, 0.02, 0]}>
+            <boxGeometry args={[0.07, 0.04, 0.015]} />
+            <meshStandardMaterial color="#8a3b28" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 0.05, 0]}>
+            <boxGeometry args={[0.075, 0.025, 0.02]} />
+            <meshStandardMaterial color="#c9ccce" metalness={0.7} roughness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.13, 0]}>
+            <cylinderGeometry args={[0.012, 0.016, 0.14, 10]} />
+            <meshStandardMaterial color="#c9965a" roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* the welders */}
+      {WELDERS.map((body, who) => (
+        <Worker
+          key={who}
+          clockRef={clockRef}
+          body={body}
+          outfit="welder"
+          grips={(t) => {
+            const a = grip[who * 2];
+            const b = grip[who * 2 + 1];
+            if (who === 0 && t > 0.85 && t < 1.55) return { r: a.set(tapeEnd(t), TOP_Y + 0.01, -GH / 2 - 0.01) };
+            const gr = grinder.current;
+            if (gr?.visible && ((who === 0 && t < S[1]) || (who === 1 && t > GRIND[0] - 0.3)))
+              return t < S[1] ? { r: gripOn(gr, [0.17, 0.03, 0], a), l: gripOn(gr, [0.04, 0.05, 0], b) } : { r: gripOn(gr, [0.17, 0.03, 0], a), l: gripOn(gr, [0.05, 0.05, 0], b) };
+            if (who === 1 && t > 1.1 && t < S[1]) return { r: a.set(0.15, TOP_Y + 0.025, GH / 2 - 0.01), l: b.set(0.55, TOP_Y + 0.025, GH / 2 - 0.01) };
+            const tw = who === 0 ? torch.current : torch2.current;
+            if (tw?.visible) return { r: gripOn(tw, [0.07, 0.19, 0.08], a), l: gripOn(tw, [0.02, 0.09, 0.02], b) };
+            if (who === 0 && t > GRIND[0] - 0.1 && t < GRIND[1] + 0.1) return { r: a.set(-0.35, TOP_Y + 0.025, -GH / 2 + 0.01), l: b.set(0.05, TOP_Y + 0.025, -GH / 2 + 0.01) };
+            const br = brushes.current[who];
+            if (br?.visible) return { r: gripOn(br, [0, 0.17, 0], a) };
+            const pv = pivot.current;
+            if (pv && t > STAND[0] - 0.4 && t < STAND[1] + 0.2) {
+              const sx = who === 0 ? GW / 2 - T / 2 : -GW / 2 + T / 2;
+              return { r: gripOn(pv, [sx, GH * 0.62, 0.02], a), l: gripOn(pv, [sx, GH * 0.38, 0.02], b) };
+            }
+            return {};
+          }}
+        />
+      ))}
+
       <pointLight ref={arc} color="#cfe6ff" intensity={0} distance={2.5} decay={2} />
       <sprite ref={glare} visible={false}>
         <spriteMaterial map={glareTex} color="#e6f3ff" transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />

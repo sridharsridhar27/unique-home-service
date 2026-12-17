@@ -6,8 +6,10 @@ import { ArrowLeft, ChevronRight, Sparkles } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import Navbar from "@/components/layout/Navbar";
 import ContactDock from "@/components/layout/ContactDock";
+import Footer from "@/components/layout/Footer";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import BathroomScene from "@/components/services/BathroomScene";
+import GlassRoofScene from "@/components/services/GlassRoofScene";
 import HouseScene from "@/components/services/HouseScene";
 import PhotoScene from "@/components/services/PhotoScene";
 import WipeCard, { type CleaningId } from "@/components/services/WipeCard";
@@ -23,6 +25,7 @@ const SCENES: Partial<Record<CleaningId, ComponentType<{ dirty?: boolean }>>> = 
   waterTank: PhotoScene,
   sump: PhotoScene,
   septic: PhotoScene,
+  glassRoof: GlassRoofScene,
 };
 
 /*
@@ -144,6 +147,7 @@ export default function CleaningServices() {
           </div>
         </section>
       </main>
+      <Footer />
       <ContactDock />
     </>
   );

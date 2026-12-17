@@ -6,6 +6,7 @@ import { ContactShadows, Environment, Float, Lightformer, Sparkles } from "@reac
 import * as THREE from "three";
 import type { ServiceId } from "@/lib/site";
 import CleanHome from "./CleanHome";
+import CleaningTheme, { PALETTES } from "./CleaningTheme";
 import { C } from "./palette";
 import Bubbles from "./Bubbles";
 import { TOUR } from "./tour";
@@ -208,12 +209,15 @@ type Props = {
   active: boolean;
 };
 
+const THEME = "aqua" as const;
+
 export default function HeroScene({ progress, active, stopId }: Props) {
   const [env] = useState(detectEnv);
   const model = useRef<THREE.Group>(null);
   if (!env.webgl) return null;
 
   const isHigh = env.tier === "high";
+  const cleaning = !!stopId && TOUR.find((s) => s.id === stopId)?.category === "cleaning";
 
   return (
     <Canvas
@@ -234,6 +238,8 @@ export default function HeroScene({ progress, active, stopId }: Props) {
       aria-hidden
     >
       <Rig reduced={env.reduced} stopId={stopId} model={model} />
+      {/* Cleaning stops switch the island to a fresh aqua palette; Technical + overview keep the forest greens */}
+      <CleaningTheme on={cleaning} palette={THEME} />
 
       {/* Studio & architectural lighting */}
       <hemisphereLight args={[C.wall, C.forest, 0.82]} />
@@ -290,7 +296,7 @@ export default function HeroScene({ progress, active, stopId }: Props) {
         size={isHigh ? 2.8 : 3.8}
         speed={env.reduced ? 0 : 0.35}
         opacity={0.82}
-        color={C.deepSage}
+        color={cleaning ? PALETTES[THEME].accent : C.deepSage}
       />
 
       <ContactShadows

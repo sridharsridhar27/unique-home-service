@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { lerp, span, timeline, type Clock, type V3 } from "./config";
 import { cementTexture, dissolveMaterial, labelTexture, type Dissolve } from "./materials";
+import Worker, { gripOn, path, type Body } from "./Worker";
 import { CRACKS, drawPuttyMask, drawRollerMask, makeMask, oldWallTexture, type Mask } from "./tools";
 
 /*
@@ -13,6 +14,8 @@ import { CRACKS, drawPuttyMask, drawRollerMask, makeMask, oldWallTexture, type M
  *   2 Prime   a white primer coat rolled on in lanes
  *   3 Paint   the colour rolled on (first coat — a little streaky, as first coats are)
  *   4 Second  the second coat evens it out; the wet sheen dries to a soft finish
+ * Two painters: one fills the cracks with the putty knife and rolls the first colour coat; the other primes and rolls
+ * the second coat. The roller is on an extension pole, so the painter works the full height of the wall from a step back.
  */
 
 const { starts: S, durations: D } = timeline("painting");
@@ -31,17 +34,18 @@ const PAINT = "#a9cdb4"; // soft sage
 const PAINT2 = "#8dbf9f"; // the full second-coat colour
 
 export const PAINTING_SHOTS: { wide: [V3, V3][]; tall: [V3, V3][] } = {
+  // pulled back so the painters are in frame
   wide: [
-    [[1.3, 1.35, 3.3], [-0.1, 0.8, 0]],
-    [[-1.5, 1.25, 3.4], [0.0, 0.8, 0]],
-    [[1.6, 1.2, 3.3], [0.1, 0.8, 0]],
-    [[0.45, 1.1, 3.9], [0, 0.78, 0.2]],
+    [[1.6, 1.6, 4.3], [-0.1, 0.92, 0.2]],
+    [[-1.8, 1.5, 4.3], [0.0, 0.92, 0.2]],
+    [[1.9, 1.45, 4.3], [0.1, 0.92, 0.2]],
+    [[0.5, 1.35, 4.9], [0, 0.9, 0.3]],
   ],
   tall: [
-    [[1.7, 1.6, 4.7], [-0.1, 0.75, 0]],
-    [[-2.0, 1.5, 4.8], [0.0, 0.75, 0]],
-    [[2.0, 1.45, 4.7], [0.1, 0.75, 0]],
-    [[0.5, 1.35, 5.4], [0, 0.75, 0.2]],
+    [[2.1, 1.9, 5.9], [-0.1, 0.9, 0.2]],
+    [[-2.4, 1.8, 5.9], [0.0, 0.9, 0.2]],
+    [[2.4, 1.75, 5.9], [0.1, 0.9, 0.2]],
+    [[0.6, 1.6, 6.6], [0, 0.88, 0.3]],
   ],
 };
 
@@ -59,6 +63,118 @@ function rollerAt(p: number): [number, number] {
   const v = i % 2 === 0 ? f : 1 - f;
   return [u, v];
 }
+
+/* ── the two painters ── */
+const puttyP = (t: number) => span(t, PUTTY[0], PUTTY[1]);
+/** the putty knife's path (without the little wobble) */
+function knifeAt(t: number): V3 {
+  const p = puttyP(t);
+  const per = 1 / CRACKS.length;
+  const i = Math.min(CRACKS.length - 1, Math.floor(p / per));
+  const f = (p - i * per) / per;
+  const [cu, cv] = CRACKS[i];
+  const [x, y, z] = wallPos(cu + f * 0.22, cv + Math.sin(f * 6) * 0.02, FRONT + 0.03);
+  return [x + 0.04, y, z];
+}
+/** which coat is being rolled at t, and how far along it is */
+function coatAt(t: number) {
+  if (t < S[2]) return { k: 0, p: (t - PRIME[0]) / (PRIME[1] - PRIME[0]) };
+  if (t < S[3]) return { k: 1, p: (t - COAT1[0]) / (COAT1[1] - COAT1[0]) };
+  return { k: 2, p: (t - COAT2[0]) / (COAT2[1] - COAT2[0]) };
+}
+/** the second coat is rolled right → left (its mask is mirrored to match) */
+const MIRROR = [false, false, true];
+function rollerXY(t: number): [number, number] {
+  const { k, p } = coatAt(t);
+  const [u0, v] = rollerAt(Math.min(1, Math.max(0, p)));
+  const u = MIRROR[k] ? 1 - u0 : u0;
+  const [x, y] = wallPos(u, Math.min(0.95, Math.max(0.05, v)));
+  return [x, y];
+}
+const rolling = (t: number) => {
+  const { p } = coatAt(t);
+  return t > PRIME[0] - 0.2 && p > -0.05 && p < 1.05;
+};
+/** where the painter on the roller stands: a step back from the wall, just right of the lane he is on */
+function rollerBody(t: number): Body {
+  let sx = 0;
+  for (let k = -2; k <= 2; k++) sx += rollerXY(t + k * 0.1)[0];
+  // stand beside the lane on the side that is still to do, so the fresh paint stays in view
+  return { x: sx / 5 + (MIRROR[coatAt(t).k] ? -0.3 : 0.3), z: 0.98, face: Math.PI, lean: 0.05 };
+}
+/** the hands on the pole: low hand near the waist, rising and falling a little with the roller */
+function poleHands(t: number, body: Body, out: [THREE.Vector3, THREE.Vector3], roller: THREE.Vector3) {
+  const [, y] = rollerXY(t);
+  const low = out[0].set(body.x + (roller.x > body.x ? 0.06 : -0.06), 0.9 + (y - 0.92) * 0.3, body.z - 0.3);
+  out[1].copy(low).lerp(roller, 0.32);
+  return out;
+}
+/** who rolls which coat: 0 = primer (painter A), 1 = first coat (painter B), 2 = second coat (painter A) */
+const ROLLER_BY = [0, 1, 0];
+
+const painterA = (() => {
+  const before = path([
+    { t: 0, x: -3.0, z: 1.2, face: Math.PI / 2 },
+    { t: 1.1, x: -1.4, z: 1.25, face: 0.6 },
+    { t: PRIME[0] - 0.3, x: -1.4, z: 1.25, face: 0.6 },
+  ]);
+  const between = path([
+    { t: PRIME[1] + 0.1, ...rollerBody(PRIME[1]) },
+    { t: PRIME[1] + 0.7, x: 1.85, z: 1.35, face: -0.5 },
+    { t: COAT2[0] - 0.4, x: 1.85, z: 1.35, face: -0.5 },
+    { t: COAT2[0] - 0.05, ...rollerBody(COAT2[0]) },
+  ]);
+  const after = path([
+    { t: COAT2[1] + 0.05, ...rollerBody(COAT2[1]) },
+    { t: COAT2[1] + 0.4, x: -1.7, z: 1.15, face: 0.4 },
+    { t: COAT2[1] + 0.6, x: -1.7, z: 1.15, face: 0.4, thumb: 1 },
+    { t: COAT2[1] + 1.1, x: -1.7, z: 1.15, face: 0.4, thumb: 1 },
+    { t: S[3] + D[3], x: -3.2, z: 1.15, face: -Math.PI / 2 },
+  ]);
+  return (t: number): Body => {
+    if (t < PRIME[0] - 0.3) return before(t);
+    if (t < PRIME[0]) return blend(before(PRIME[0] - 0.3), rollerBody(PRIME[0]), span(t, PRIME[0] - 0.3, PRIME[0]));
+    if (t <= PRIME[1]) return rollerBody(t);
+    if (t < COAT2[0]) return between(t);
+    if (t <= COAT2[1]) return rollerBody(t);
+    return after(t);
+  };
+})();
+const painterB = (() => {
+  const putty = (t: number): Body => {
+    const [x, y] = knifeAt(t);
+    return { x: x - 0.24, z: 0.42, face: Math.PI, crouch: Math.min(0.85, Math.max(0, (1.05 - y) / 0.55)), lean: 0.15 };
+  };
+  const walkIn = path([
+    { t: 0, x: -2.8, z: 0.6, face: Math.PI / 2 },
+    { t: PUTTY[0] - 0.05, ...putty(PUTTY[0]) },
+  ]);
+  const wait = path([
+    { t: PUTTY[1] + 0.05, ...putty(PUTTY[1]) },
+    { t: PUTTY[1] + 0.6, x: -1.75, z: 1.25, face: 0.5 },
+    { t: COAT1[0] - 0.4, x: -1.75, z: 1.25, face: 0.5 },
+    { t: COAT1[0] - 0.05, ...rollerBody(COAT1[0]) },
+  ]);
+  // hands the roller over at the right end, steps clear, thumbs-up and off to the right
+  const after = path([
+    { t: COAT1[1] + 0.05, ...rollerBody(COAT1[1]) },
+    { t: COAT1[1] + 0.5, x: 2.15, z: 1.3, face: -0.6 },
+    { t: COAT1[1] + 0.7, x: 2.15, z: 1.3, face: -0.6, thumb: 1 },
+    { t: COAT1[1] + 1.3, x: 2.15, z: 1.3, face: -0.6, thumb: 1 },
+    { t: COAT1[1] + 2.0, x: 3.4, z: 1.3, face: Math.PI / 2 },
+  ]);
+  return (t: number): Body => {
+    if (t < PUTTY[0]) return walkIn(t);
+    if (t <= PUTTY[1]) return putty(t);
+    if (t < COAT1[0]) return wait(t);
+    if (t <= COAT1[1]) return rollerBody(t);
+    return after(t);
+  };
+})();
+function blend(a: Body, b: Body, k: number): Body {
+  return { x: lerp(a.x, b.x, k), z: lerp(a.z, b.z, k), face: lerp(a.face, b.face, k), crouch: lerp(a.crouch ?? 0, b.crouch ?? 0, k), lean: lerp(a.lean ?? 0, b.lean ?? 0, k) };
+}
+const PAINTERS = [painterA, painterB];
 
 export default function Painting({ clockRef }: { clockRef: Clock }) {
   const tex = useMemo(() => ({ wall: oldWallTexture(), floor: cementTexture("#b9b4a9", 31), label: labelTexture(`${WW.toFixed(1)} m`) }), []);
@@ -84,6 +200,8 @@ export default function Painting({ clockRef }: { clockRef: Clock }) {
   const sleeve = useRef<THREE.MeshStandardMaterial>(null);
   const knife = useRef<THREE.Group>(null);
   const trayPaint = useRef<THREE.MeshStandardMaterial>(null);
+  const pole = useRef<THREE.Mesh>(null);
+  const grip = useMemo(() => ({ end: new THREE.Vector3(), hands: [new THREE.Vector3(), new THREE.Vector3()] as [THREE.Vector3, THREE.Vector3], knife: new THREE.Vector3(), mid: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) }), []);
   const blueprint = useRef<THREE.Group>(null);
   const bpMats = useRef<(THREE.LineBasicMaterial | THREE.MeshBasicMaterial | null)[]>([]);
   const col = useMemo(() => ({ primer: new THREE.Color("#f3f0e8"), paint: new THREE.Color(PAINT), paint2: new THREE.Color(PAINT2) }), []);
@@ -117,6 +235,12 @@ export default function Painting({ clockRef }: { clockRef: Clock }) {
         mat.alphaMap = m.tex;
         mat.needsUpdate = true;
       }
+      // the second coat goes on right → left, so its mask is drawn mirrored
+      const t2 = masks.current.coat2.tex;
+      t2.wrapS = THREE.RepeatWrapping;
+      t2.repeat.x = -1;
+      t2.offset.x = 1;
+      t2.needsUpdate = true;
     }
     const m = masks.current;
     const pP = span(t, PUTTY[0], PUTTY[1]);
@@ -151,11 +275,27 @@ export default function Painting({ clockRef }: { clockRef: Clock }) {
     if (ro) {
       const phase = t < S[2] ? { p: p1, c: col.primer } : t < S[3] ? { p: p2, c: col.paint } : { p: p3, c: col.paint2 };
       ro.visible = phase.p > -0.05 && phase.p < 1.05 && t > PRIME[0] - 0.2;
-      const [u, v] = rollerAt(c(phase.p));
-      const [x, y] = wallPos(u, Math.min(0.95, Math.max(0.05, v)));
+      const [x, y] = rollerXY(t);
       ro.position.set(x, y, FRONT + 0.06);
       ro.rotation.z = Math.sin(e * 3) * 0.05;
       sleeve.current?.color.copy(phase.c);
+      // the extension pole, from the roller's handle down to the painter's hands
+      const pl = pole.current;
+      if (pl) {
+        pl.visible = ro.visible;
+        if (ro.visible) {
+          const who = ROLLER_BY[coatAt(t).k];
+          const end = gripOn(ro, [0.14, -0.38, 0.16], grip.end);
+          if (end) {
+            const [low] = poleHands(t, PAINTERS[who](t), grip.hands, end);
+            grip.mid.subVectors(low, end);
+            const len = grip.mid.length() + 0.12;
+            pl.position.copy(end).addScaledVector(grip.mid, (len / 2) / (len - 0.12));
+            pl.scale.set(1, len, 1);
+            pl.quaternion.setFromUnitVectors(grip.up, grip.mid.normalize());
+          }
+        }
+      }
       trayPaint.current?.color.copy(phase.c);
     }
 
@@ -242,6 +382,32 @@ export default function Painting({ clockRef }: { clockRef: Clock }) {
           <meshStandardMaterial color="#e2a03f" roughness={0.6} />
         </mesh>
       </group>
+
+      {/* extension pole (placed every frame between the roller and the painter's hands) */}
+      <mesh ref={pole} visible={false} castShadow>
+        <cylinderGeometry args={[0.012, 0.012, 1, 8]} />
+        <meshStandardMaterial color="#8a5a36" roughness={0.6} />
+      </mesh>
+
+      {/* the painters */}
+      {PAINTERS.map((body, who) => (
+        <Worker
+          key={who}
+          clockRef={clockRef}
+          body={body}
+          outfit="painter"
+          grips={(t) => {
+            if (who === 1 && t > PUTTY[0] - 0.1 && t < PUTTY[1] + 0.1) return { r: gripOn(knife.current, [0.11, -0.03, 0.01], grip.knife) };
+            if (rolling(t) && ROLLER_BY[coatAt(t).k] === who && roller.current?.visible) {
+              const end = gripOn(roller.current, [0.14, -0.38, 0.16], grip.end);
+              if (!end) return {};
+              const [low, high] = poleHands(t, body(t), grip.hands, end);
+              return { r: low, l: high };
+            }
+            return {};
+          }}
+        />
+      ))}
 
       {/* paint tray on the floor */}
       <group position={[0.85, 0, 0.55]} rotation-y={-0.3}>

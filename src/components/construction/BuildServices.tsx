@@ -8,6 +8,7 @@ import { Check, ChevronLeft, ChevronRight, HardHat, Pause, Phone, Play, Ruler, S
 import { FaWhatsapp } from "react-icons/fa";
 import Navbar from "@/components/layout/Navbar";
 import ContactDock from "@/components/layout/ContactDock";
+import Footer from "@/components/layout/Footer";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { BUILD_ICON } from "@/components/services/icons";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -430,6 +431,7 @@ export default function BuildServices() {
           </div>
         </section>
       </main>
+      <Footer />
       <ContactDock />
     </>
   );
@@ -515,7 +517,7 @@ function WorkSwitch({
               aria-disabled={!ready}
               onClick={() => onChoose(id)}
               className={cn(
-                "relative flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-[12.5px] font-bold transition-all sm:h-12 sm:gap-2 sm:text-sm ta:text-[10.5px] ta:sm:text-[12.5px]",
+                "relative flex h-11 min-w-0 last:odd:col-span-3 items-center justify-center gap-1.5 rounded-xl px-1 text-[12.5px] font-bold transition-all sm:h-12 sm:gap-2 sm:text-sm ta:text-[10.5px] ta:sm:text-[12.5px]",
                 on ? "bg-brand-500 text-cream-100 shadow-glow" : ready ? "text-ink hover:bg-cream-200/70 active:scale-[0.97]" : "cursor-not-allowed text-ink-soft/60"
               )}
             >

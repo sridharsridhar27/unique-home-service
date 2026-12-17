@@ -2,9 +2,11 @@
 
 import Navbar from "@/components/layout/Navbar";
 import ContactDock from "@/components/layout/ContactDock";
+import Footer from "@/components/layout/Footer";
 import Hero from "@/components/sections/Hero";
 import Services from "@/components/sections/Services";
 import About from "@/components/sections/About";
+import Reviews from "@/components/sections/Reviews";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { HOME_SECTIONS } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -18,7 +20,8 @@ export default function Home() {
       <main id="top" className="pb-24 md:pb-0">
         <Hero />
         <About />
-        <Services />        
+        <Services />
+        <Reviews />
         {/* placeholder until the Gallery section is built */}
         {HOME_SECTIONS.filter((id) => id !== "about").map((id, i) => (
           <section
@@ -30,6 +33,7 @@ export default function Home() {
           </section>
         ))}
       </main>
+      <Footer />
       <ContactDock />
     </>
   );

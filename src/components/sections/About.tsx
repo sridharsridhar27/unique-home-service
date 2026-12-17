@@ -4,15 +4,19 @@ import Image from "next/image";
 import { useRef } from "react";
 import { Award, BadgeCheck, MapPin, MessageCircle, Phone, Sparkles, Star, Wrench } from "lucide-react";
 import Link from "next/link";
-import { BUILD_ICON, PEST_ICON, SERVICE_ICON, SHIFT_ICON } from "@/components/services/icons";
+import { BUILD_ICON, EVENT_ICON, PEST_ICON, RENT_ICON, SERVICE_ICON, SHIFT_ICON } from "@/components/services/icons";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { gsap, useGSAP } from "@/lib/gsap";
 import {
   BUILD_IDS,
   BUILD_PATH,
   CLEANING_PATH,
+  EVENT_IDS,
+  EVENT_PATH,
   PEST_IDS,
   PEST_PATH,
+  RENT_IDS,
+  RENT_PATH,
   SERVICE_IDS,
   SHIFT_IDS,
   SHIFT_PATH,
@@ -30,9 +34,12 @@ const LEADS = [
   { key: "shifting", href: SHIFT_PATH, Icon: SHIFT_ICON.home },
   { key: "pest", href: PEST_PATH, Icon: PEST_ICON.cockroach },
   { key: "build", href: BUILD_PATH, Icon: BUILD_ICON.masonry },
+  { key: "rental", href: RENT_PATH, Icon: RENT_ICON.office },
+  { key: "events", href: EVENT_PATH, Icon: EVENT_ICON.birthday },
 ] as const;
 
-const TOTAL_SERVICES = SERVICE_IDS.length + TECH_SERVICE_IDS.length + SHIFT_IDS.length + PEST_IDS.length + BUILD_IDS.length;
+const TOTAL_SERVICES =
+  SERVICE_IDS.length + TECH_SERVICE_IDS.length + SHIFT_IDS.length + PEST_IDS.length + BUILD_IDS.length + RENT_IDS.length + EVENT_IDS.length;
 const STAT_ICONS = [Award, Sparkles, Star, MapPin];
 
 export default function About() {

@@ -11,6 +11,7 @@ import Painting, { PAINTING_CHECKS, PAINTING_SHOTS } from "./Painting";
 import Welding, { WELDING_CHECKS, WELDING_SHOTS } from "./Welding";
 import Demolition, { DEMOLITION_CHECKS, DEMOLITION_SHOTS } from "./Demolition";
 import Renovation, { RENOVATION_CHECKS, RENOVATION_SHOTS } from "./Renovation";
+import Epoxy, { EPOXY_CHECKS, EPOXY_SHOTS } from "./Epoxy";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { lerp, span, timeline, type Clock, type V3 } from "./config";
 import { gridTexture } from "./materials";
@@ -33,6 +34,7 @@ const SCENES: Partial<Record<BuildId, Scene>> = {
   welding: { Scene: Welding, shots: WELDING_SHOTS, checks: WELDING_CHECKS },
   demolition: { Scene: Demolition, shots: DEMOLITION_SHOTS, checks: DEMOLITION_CHECKS },
   renovation: { Scene: Renovation, shots: RENOVATION_SHOTS, checks: RENOVATION_CHECKS },
+  epoxy: { Scene: Epoxy, shots: EPOXY_SHOTS, checks: EPOXY_CHECKS },
 };
 
 const BG = "#0f2b23";

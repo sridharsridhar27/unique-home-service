@@ -457,6 +457,44 @@ html[lang="ta"] .hero-line {
   66% { top: 0%; opacity: 1; }
   70%, 100% { top: 0%; opacity: 0; }
 }
+/* home card: Events — three occasions in a viewfinder, a flash at each change */
+@keyframes ov-ev-scene {
+  0% { opacity: 0; transform: scale(1.05); }
+  3% { opacity: 1; transform: scale(1); }
+  31% { opacity: 1; transform: scale(1.02); }
+  34%, 100% { opacity: 0; transform: scale(1.02); }
+}
+@keyframes ov-ev-shot {
+  0% { opacity: 0.75; }
+  6%, 100% { opacity: 0; }
+}
+@keyframes ov-ev-twinkle {
+  0%, 100% { opacity: 1; transform: scaleY(1); }
+  50% { opacity: 0.75; transform: scaleY(0.8); }
+}
+
+/* home card: Rental — shortlist → visit → key → board flips */
+@keyframes ov-rent-win {
+  0%, 12% { background: #3b4f48; box-shadow: none; }
+  20%, 88% { background: #ffe39a; box-shadow: 0 0 10px 2px rgb(255 214 120 / 0.55); }
+  100% { background: #3b4f48; box-shadow: none; }
+}
+@keyframes ov-rent-door {
+  0%, 38% { background: #7a4e33; box-shadow: none; }
+  46%, 88% { background: #ffd98a; box-shadow: 0 0 16px 3px rgb(255 200 100 / 0.6); }
+  100% { background: #7a4e33; box-shadow: none; }
+}
+@keyframes ov-rent-key {
+  0%, 46% { opacity: 0; transform: translateX(60%) rotate(0deg); }
+  54% { opacity: 1; transform: translateX(0) rotate(0deg); }
+  62%, 82% { opacity: 1; transform: translateX(0) rotate(-90deg); }
+  90%, 100% { opacity: 0; transform: translateX(0) rotate(-90deg); }
+}
+@keyframes ov-rent-board {
+  0%, 62% { transform: rotateY(0deg); }
+  70%, 90% { transform: rotateY(180deg); }
+  100% { transform: rotateY(360deg); }
+}
 @keyframes ov-lens-ring {
   0%, 100% { left: 24%; top: 36%; }
   25% { left: 74%; top: 30%; }
@@ -479,4 +517,25 @@ html[lang="ta"] .hero-line {
 }
 @media (prefers-reduced-motion: reduce) {
   .ab-sheen { animation: none; background: rgb(141 191 159 / 0.5); }
+}
+
+/* ── Reviews: endless horizontal strip (the list is rendered twice, so -50% loops seamlessly) ── */
+@keyframes rv-marquee {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.rv-track {
+  animation: rv-marquee var(--rv-dur, 60s) linear infinite;
+  animation-direction: var(--rv-dir, normal);
+}
+.rv-row:hover .rv-track,
+.rv-row:focus-within .rv-track,
+.rv-paused .rv-track {
+  animation-play-state: paused;
+}
+.rv-row {
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-track { animation: none; }
+  .rv-row { overflow-x: auto; mask-image: none; }
 }

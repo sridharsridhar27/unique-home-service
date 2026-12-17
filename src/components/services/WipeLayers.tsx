@@ -21,6 +21,8 @@ const SPARKS = [
 ] as const;
 
 export const photoPath = (id: string, kind: "before" | "after") => `/services/${id}-${kind}.webp`;
+/** services shown as an illustration only, until their photos are added (then remove them from here) */
+const NO_PHOTOS = new Set<string>([]);
 
 type Props = {
   id: string;
@@ -31,7 +33,7 @@ type Props = {
 
 export default function WipeLayers({ id, Scene, sizes = "(min-width: 1024px) 60vw, 100vw" }: Props) {
   const [loaded, setLoaded] = useState({ before: false, after: false });
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(NO_PHOTOS.has(id));
   const ready = loaded.before && loaded.after && !failed;
 
   const photo = (kind: "before" | "after") => (

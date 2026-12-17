@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLenis } from "lenis/react";
@@ -14,10 +15,14 @@ import {
   BUILD_IDS,
   BUILD_PATH,
   CLEANING_PATH,
+  EVENT_IDS,
+  EVENT_PATH,
   NAV_ITEMS,
   SERVICE_IDS,
   PEST_IDS,
   PEST_PATH,
+  RENT_IDS,
+  RENT_PATH,
   SHIFT_IDS,
   SHIFT_PATH,
   SITE,
@@ -26,10 +31,12 @@ import {
   serviceAnchor,
   whatsappLink,
   type BuildId,
+  type EventId,
   type NavItem,
   type ScrollTarget,
   type ServiceId,
   type PestId,
+  type RentId,
   type ShiftId,
 } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -37,19 +44,21 @@ import { cn } from "@/lib/utils";
 const MENU_ORIGIN = "calc(100% - 2.25rem) 2.75rem"; // circle reveal starts at the menu button
 
 /** the services listed under "Cleaning Services" / "Technical Services" (hover on desktop, expand on phones) */
-type SubLink = { id: ServiceId | ShiftId | PestId | BuildId; href: string };
+type SubLink = { id: ServiceId | ShiftId | PestId | BuildId | RentId | EventId; href: string };
 const SUB_LINKS: Partial<Record<NavItem["id"], SubLink[]>> = {
   cleaning: SERVICE_IDS.map((id) => ({ id, href: `${CLEANING_PATH}#${serviceAnchor(id)}` })),
   technical: TECH_SERVICE_IDS.map((id) => ({ id, href: `${TECH_PATH}#${id}` })),
   shifting: SHIFT_IDS.map((id) => ({ id, href: `${SHIFT_PATH}#${id}` })),
 };
 
-/** "Other Services": Pest Control and Construction, each a heading (to its page) with its services below */
-type Group = { key: "pestTitle" | "buildTitle"; href: string; links: SubLink[] };
+/** "Other Services": Pest Control, Construction, Rental and Events (2 × 2), each a heading (to its page) with its services below */
+type Group = { key: "pestTitle" | "buildTitle" | "rentTitle" | "eventTitle"; href: string; links: SubLink[] };
 const GROUPS: Partial<Record<NavItem["id"], Group[]>> = {
   more: [
     { key: "pestTitle", href: PEST_PATH, links: PEST_IDS.map((id) => ({ id, href: `${PEST_PATH}#${id}` })) },
     { key: "buildTitle", href: BUILD_PATH, links: BUILD_IDS.map((id) => ({ id, href: `${BUILD_PATH}#${id}` })) },
+    { key: "rentTitle", href: RENT_PATH, links: RENT_IDS.map((id) => ({ id, href: `${RENT_PATH}#${id}` })) },
+    { key: "eventTitle", href: EVENT_PATH, links: EVENT_IDS.map((id) => ({ id, href: `${EVENT_PATH}#${id}` })) },
   ],
 };
 
@@ -159,8 +168,20 @@ export default function Navbar() {
                 e.preventDefault();
                 goTo("top");
               }}
-              className="flex min-w-0 items-center"
+              className="flex min-w-0 items-center gap-1.5 min-[380px]:gap-2 sm:gap-2.5"
             >
+              <Image
+                src="/logo-mark.svg"
+                alt=""
+                width={504}
+                height={532}
+                priority
+                unoptimized
+                className={cn(
+                  "h-9 w-auto shrink-0 drop-shadow-[0_2px_3px_rgb(10_31_25/0.16)] transition-[height,transform] duration-500 ease-out hover:-translate-y-0.5 min-[380px]:h-11 sm:h-12",
+                  scrolled && !open && "min-[380px]:h-9 sm:h-10"
+                )}
+              />
               <Wordmark collapsed={scrolled && !open} />
             </Link>
 
@@ -199,7 +220,7 @@ export default function Navbar() {
                           "group-focus-within/nav:visible group-focus-within/nav:translate-y-0 group-focus-within/nav:opacity-100"
                         )}
                       >
-                        <div className="grid w-[540px] grid-cols-2 gap-2 rounded-[22px] bg-cream-50 p-2 shadow-[0_24px_60px_-20px_rgb(10_31_25/0.45)] ring-1 ring-brand-500/10">
+                        <div className="grid w-[600px] grid-cols-2 items-start gap-2 rounded-[22px] bg-cream-50 p-2 shadow-[0_24px_60px_-20px_rgb(10_31_25/0.45)] ring-1 ring-brand-500/10">
                           {groups.map((g) => (
                             <div key={g.key} className="rounded-2xl bg-white/60 p-1.5 ring-1 ring-brand-500/5">
                               <Link

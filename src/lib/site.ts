@@ -14,7 +14,7 @@ export type SectionId = (typeof HOME_SECTIONS)[number];
 export type ScrollTarget = SectionId | "services";
 
 /** Cleaning services */
-export const SERVICE_IDS = ["house", "bathroom", "garden", "waterTank", "sump", "septic"] as const;
+export const SERVICE_IDS = ["house", "bathroom", "garden", "waterTank", "sump", "septic", "glassRoof"] as const;
 /** Technical services */
 export const TECH_SERVICE_IDS = [
   "electrical",
@@ -34,8 +34,11 @@ export type ShiftId = (typeof SHIFT_IDS)[number];
 export const PEST_IDS = ["cockroach", "termite", "bedbug", "ant", "snake", "mosquito"] as const;
 export type PestId = (typeof PEST_IDS)[number];
 /** Construction services — one page, six trades */
-export const BUILD_IDS = ["demolition", "renovation", "masonry", "tiles", "painting", "welding"] as const;
+export const BUILD_IDS = ["demolition", "renovation", "masonry", "tiles", "painting", "welding", "epoxy"] as const;
 export type BuildId = (typeof BUILD_IDS)[number];
+/** Rental services — Rajesh finds the right place for people looking to rent */
+export const RENT_IDS = ["commercial", "office", "residential"] as const;
+export type RentId = (typeof RENT_IDS)[number];
 export const ALL_SERVICE_IDS = [...SERVICE_IDS, ...TECH_SERVICE_IDS] as const;
 export type ServiceId = (typeof ALL_SERVICE_IDS)[number];
 
@@ -49,6 +52,12 @@ export const SHIFT_PATH = "/services/shifting";
 export const PEST_PATH = "/services/pest-control";
 /** Dedicated page for the construction services */
 export const BUILD_PATH = "/services/construction";
+/** Dedicated page for the rental services */
+export const RENT_PATH = "/services/rental";
+
+export const EVENT_IDS = ["birthday", "wedding", "housewarming"] as const;
+export type EventId = (typeof EVENT_IDS)[number];
+export const EVENT_PATH = "/services/events";
 export const serviceAnchor = (id: string) => `service-${id}`;
 
 export const whatsappLink = (message: string) =>

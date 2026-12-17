@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { backOut, lerp, span, timeline, type Clock, type V3 } from "./config";
 import { brickTexture, cementTexture, dissolveMaterial, labelTexture, plasterTexture, type Dissolve } from "./materials";
+import Worker, { gripOn, path, type Body } from "./Worker";
 
 /*
  * Masonry — a brick wall built the way a mason builds it:
@@ -13,10 +14,13 @@ import { brickTexture, cementTexture, dissolveMaterial, labelTexture, plasterTex
  *   3 Check      spirit level on the top course, plumb line down the end
  *   4 Finish     plaster goes on with the trowel, turning the wall from brick to smooth finish
  * Real sizes, in metres: Indian clay brick 230 × 110 × 75 mm, 10 mm joints.
+ * Two masons do the work from behind the wall — each with his own trowel, laying his half of every course —
+ * then one holds the level while the other drops the plumb line, walks round and plasters the face.
  */
 
 const { starts, durations } = timeline("masonry");
 const S = starts;
+const D3 = durations[3];
 const LAY = [S[1] + 0.1, S[1] + durations[1] - 0.25] as const;
 const PLASTER = [S[3] + 0.2, S[3] + 2.1] as const;
 
@@ -57,19 +61,99 @@ const coursesAt = (t: number) => {
   return done;
 };
 
+/** which mason lays brick i: 0 = left half, 1 = right half */
+const sideOf = (b: Brick) => (b.x < 0 ? 0 : 1);
+/** the brick each mason is working on at time t (his most recent one, or his first) */
+const FIRST = [BRICKS.findIndex((b) => sideOf(b) === 0), BRICKS.findIndex((b) => sideOf(b) === 1)];
+function brickFor(side: number, t: number) {
+  const i = Math.min(N - 1, Math.max(0, Math.floor(((t - LAY[0]) / (LAY[1] - LAY[0])) * N)));
+  for (let j = i; j >= 0; j--) if (sideOf(BRICKS[j]) === side) return j;
+  return FIRST[side];
+}
+/** where each mason's trowel is while laying (on the back edge of his brick), without the little tap */
+const layTrowel = (side: number, t: number): V3 => {
+  const b = BRICKS[brickFor(side, t)];
+  return [b.x + (side === 0 ? 0.08 : -0.08), b.y + 0.12, -0.04];
+};
+/** plaster goes on from the right end to the left */
+const plasterX = (t: number) => lerp(-X0, X0, span(t, PLASTER[0], PLASTER[1]));
+
+/** the two masons: where they stand (pure functions of the clock) */
+const BEHIND = -0.47;
+const layBody = (side: number) => (t: number): Body => {
+  // drift a little with the work, crouch lower for the low courses
+  let sx = 0;
+  for (let k = -2; k <= 2; k++) sx += layTrowel(side, t + k * 0.12)[0];
+  const y = layTrowel(side, t)[1];
+  const crouch = Math.min(1, Math.max(0, (0.95 - y) / 0.65));
+  return { x: sx / 5 + (side === 0 ? -0.16 : 0.16), z: BEHIND, face: 0, crouch, lean: 0.3 + 0.25 * crouch };
+};
+const leftMason = (() => {
+  const walk = path([
+    { t: 0, x: -2.8, z: BEHIND, face: Math.PI / 2 },
+    { t: 1.0, x: -0.62, z: BEHIND, face: 0 },
+    { t: 1.4, x: -0.62, z: BEHIND, face: 0, crouch: 1, lean: 0.55 },
+  ]);
+  const check = path([
+    { t: S[2], x: -0.5, z: BEHIND, face: 0, crouch: 0.2, lean: 0.3 },
+    { t: S[2] + 0.35, x: -0.1, z: BEHIND, face: 0, crouch: 0.15, lean: 0.35 },
+    { t: S[3] + 0.4, x: -0.1, z: BEHIND, face: 0, crouch: 0.15, lean: 0.35 },
+    { t: S[3] + 0.8, x: -0.1, z: BEHIND, face: 0, crouch: 0, lean: 0 },
+    { t: S[3] + 1.9, x: -0.1, z: BEHIND, face: 0, thumb: 0 },
+    { t: S[3] + 2.2, x: -0.1, z: BEHIND, face: 0, thumb: 1 },
+    { t: S[3] + 2.6, x: 0.4, z: BEHIND, face: 0, thumb: 0 },
+    { t: S[3] + D3, x: 2.8, z: BEHIND, face: -Math.PI / 2 },
+  ]);
+  const lay = layBody(0);
+  return (t: number): Body => (t < 1.9 ? walk(t) : t < S[2] ? (t < LAY[0] ? blend(walk(1.9), lay(LAY[0]), span(t, 1.9, LAY[0])) : lay(t)) : check(t));
+})();
+const rightMason = (() => {
+  const walk = path([
+    { t: 0, x: 2.8, z: BEHIND, face: -Math.PI / 2 },
+    { t: 1.0, x: 0.62, z: BEHIND, face: 0 },
+  ]);
+  const after = path([
+    { t: S[2], x: 0.55, z: BEHIND, face: 0, crouch: 0.2, lean: 0.3 },
+    { t: S[2] + 0.6, x: 1.38, z: -0.05, face: -Math.PI / 2 }, // round the end of the wall to the plumb line
+    { t: S[2] + 0.9, x: 1.38, z: -0.05, face: -0.6 },
+    { t: S[3], x: 1.38, z: -0.05, face: -0.6 },
+    { t: PLASTER[0], x: plasterX(PLASTER[0]) - 0.12, z: 0.48, face: Math.PI, lean: 0.1 },
+    ...[0.2, 0.4, 0.6, 0.8, 1].map((k) => {
+      const tt = lerp(PLASTER[0], PLASTER[1], k);
+      return { t: tt, x: plasterX(tt) - 0.12, z: 0.48, face: Math.PI, lean: 0.1 };
+    }),
+    { t: PLASTER[1] + 0.4, x: -1.45, z: 0.75, face: 0.4, lean: 0 },
+    { t: S[3] + 2.2, x: -1.45, z: 0.75, face: 0.4, thumb: 1 },
+    { t: S[3] + 2.6, x: -1.6, z: 0.75, face: -Math.PI / 2, thumb: 0 },
+    { t: S[3] + D3, x: -2.9, z: 0.75, face: -Math.PI / 2 },
+  ]);
+  const lay = layBody(1);
+  return (t: number): Body => (t < 1.0 ? walk(t) : t < S[2] ? (t < LAY[0] ? blend(walk(1.0), lay(LAY[0]), span(t, 1.0, LAY[0])) : lay(t)) : after(t));
+})();
+function blend(a: Body, b: Body, k: number): Body {
+  return {
+    x: lerp(a.x, b.x, k),
+    z: lerp(a.z, b.z, k),
+    face: lerp(a.face, b.face, k),
+    crouch: lerp(a.crouch ?? 0, b.crouch ?? 0, k),
+    lean: lerp(a.lean ?? 0, b.lean ?? 0, k),
+  };
+}
+
 /** camera for each step: [camera position, look at] — wide stages, then phones (pulled back) */
 export const MASONRY_SHOTS: { wide: [V3, V3][]; tall: [V3, V3][] } = {
+  // pulled back so the masons are in frame, head to boots
   wide: [
-    [[1.9, 1.35, 2.9], [0, 0.25, 0]],
-    [[-1.3, 1.05, 2.3], [0.05, 0.38, 0]],
-    [[1.75, 1.25, 2.25], [0.4, 0.5, 0]],
-    [[1.35, 0.8, 2.75], [-0.05, 0.36, 0]],
+    [[2.5, 1.95, 4.0], [0, 0.6, -0.1]],
+    [[-1.75, 1.7, 3.4], [0.05, 0.65, -0.1]],
+    [[2.3, 1.75, 3.3], [0.35, 0.72, -0.1]],
+    [[1.7, 1.45, 4.1], [-0.15, 0.72, 0]],
   ],
   tall: [
-    [[2.1, 1.7, 3.9], [0, 0.3, 0]],
-    [[-1.5, 1.4, 3.4], [0.05, 0.38, 0]],
-    [[1.9, 1.5, 3.0], [0.5, 0.5, 0]],
-    [[1.5, 1.05, 3.9], [-0.05, 0.36, 0]],
+    [[3.1, 2.4, 5.4], [0, 0.65, -0.1]],
+    [[-2.2, 2.1, 4.7], [0.05, 0.7, -0.1]],
+    [[2.8, 2.1, 4.6], [0.35, 0.75, -0.1]],
+    [[2.1, 1.75, 5.6], [-0.15, 0.75, 0]],
   ],
 };
 
@@ -89,7 +173,7 @@ export default function Masonry({ clockRef }: { clockRef: Clock }) {
   );
   const mats = useMemo(() => {
     const plinth = dissolveMaterial({ map: tex.concrete, roughness: 0.95, color: "#d6d3ca" }, new THREE.Vector3(1, 0, 0), -1.3, 1.3);
-    const plaster = dissolveMaterial({ map: tex.plaster, roughness: 0.9, color: "#ffffff" }, new THREE.Vector3(1, 0, 0), X0 - 0.03, -X0 + 0.03);
+    const plaster = dissolveMaterial({ map: tex.plaster, roughness: 0.9, color: "#ffffff" }, new THREE.Vector3(-1, 0, 0), X0 - 0.03, -X0 + 0.03);
     return { plinth, plaster };
   }, [tex]);
   useEffect(
@@ -111,6 +195,8 @@ export default function Masonry({ clockRef }: { clockRef: Clock }) {
   const plumb = useRef<THREE.Group>(null);
   const plumbLine = useRef<THREE.Group>(null);
   const trowel = useRef<THREE.Group>(null);
+  const trowel2 = useRef<THREE.Group>(null);
+  const grip = useMemo(() => [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], []);
   const blueprint = useRef<THREE.Group>(null);
   const bpMats = useRef<(THREE.LineBasicMaterial | THREE.MeshBasicMaterial | null)[]>([]);
 
@@ -180,19 +266,24 @@ export default function Masonry({ clockRef }: { clockRef: Clock }) {
       string.current.visible = t < S[2] + 0.2;
     }
 
-    // the trowel: follows the brick being laid, then plasters the wall from left to right
+    // the trowels: each mason's follows the brick he is laying; then one plasters the wall from right to left
     const tr = trowel.current;
+    const tr2 = trowel2.current;
+    const laying = t > LAY[0] - 0.3 && t < LAY[1] + 0.3;
+    if (tr2) {
+      tr2.visible = laying;
+      const [x, y, z] = layTrowel(1, t);
+      tr2.position.set(x, y + Math.abs(Math.sin(e * 9 + 1)) * 0.025, z);
+      tr2.rotation.set(0.5, -0.4, 0.25 - Math.sin(e * 9 + 1) * 0.2);
+    }
     if (tr) {
-      tr.visible = t > LAY[0] - 0.3 && t < PLASTER[1] + 0.3 && !(t > LAY[1] + 0.3 && t < PLASTER[0] - 0.3);
+      tr.visible = laying || (t > PLASTER[0] - 0.3 && t < PLASTER[1] + 0.3);
       if (t < S[3]) {
-        const i = Math.min(N - 1, Math.max(0, Math.floor(((t - LAY[0]) / (LAY[1] - LAY[0])) * N)));
-        const b = BRICKS[i];
-        tr.position.set(b.x + 0.18, b.y + 0.16 + Math.abs(Math.sin(e * 9)) * 0.03, 0.12);
-        tr.rotation.set(-0.5, 0.4, -0.25 + Math.sin(e * 9) * 0.2);
+        const [x, y, z] = layTrowel(0, t);
+        tr.position.set(x, y + Math.abs(Math.sin(e * 9)) * 0.025, z);
+        tr.rotation.set(0.5, 0.4, -0.25 + Math.sin(e * 9) * 0.2);
       } else {
-        const p = span(t, PLASTER[0], PLASTER[1]);
-        const x = lerp(X0, -X0, p);
-        tr.position.set(x + 0.05, 0.38 + Math.sin(e * 5) * 0.22, FRONT + 0.05);
+        tr.position.set(plasterX(t) + 0.02, 0.38 + Math.sin(e * 5) * 0.22, FRONT + 0.05);
         tr.rotation.set(0, 0, Math.PI / 2 + Math.sin(e * 5) * 0.3);
       }
     }
@@ -205,7 +296,7 @@ export default function Masonry({ clockRef }: { clockRef: Clock }) {
       const show = Math.max(onBase, onTop);
       lv.visible = show > 0.01;
       const y = onTop > 0.01 ? WALL_H + 0.02 : 0.004;
-      lv.position.set(onTop > 0.01 ? 0.05 : -0.6, y + (1 - show) * 0.4, onTop > 0.01 ? 0 : 0.11);
+      lv.position.set(onTop > 0.01 ? 0.05 : -0.6, y + (1 - show) * 0.4, onTop > 0.01 ? 0 : -0.1);
       lv.rotation.z = (1 - show) * 0.2;
       // the bubble wobbles, then settles in the middle
       const since = t - (onTop > 0.01 ? S[2] + 0.6 : 1.9);
@@ -375,6 +466,47 @@ export default function Masonry({ clockRef }: { clockRef: Clock }) {
           <meshStandardMaterial color="#8a5a36" roughness={0.6} />
         </mesh>
       </group>
+
+      {/* the second mason's trowel */}
+      <group ref={trowel2} visible={false}>
+        <mesh>
+          <boxGeometry args={[0.13, 0.004, 0.08]} />
+          <meshStandardMaterial color="#c9d2cf" metalness={0.8} roughness={0.25} />
+        </mesh>
+        <mesh position={[-0.1, 0.03, 0]} rotation-z={-0.5}>
+          <cylinderGeometry args={[0.012, 0.012, 0.09, 10]} />
+          <meshStandardMaterial color="#8a5a36" roughness={0.6} />
+        </mesh>
+      </group>
+
+      {/* the masons */}
+      <Worker
+        clockRef={clockRef}
+        body={leftMason}
+        grips={(t) => {
+          const lv = level.current;
+          if (lv?.visible) return { r: gripOn(lv, [-0.22, 0.04, 0], grip[0]), l: gripOn(lv, [0.22, 0.04, 0], grip[1]) };
+          if (t > LAY[0] - 0.2 && t < LAY[1] + 0.2) {
+            const b = BRICKS[brickFor(0, t)];
+            return { l: gripOn(trowel.current, [0.12, 0.05, 0], grip[0]), r: grip[1].set(b.x - 0.03, b.y + 0.045, -0.02) };
+          }
+          return {};
+        }}
+      />
+      <Worker
+        clockRef={clockRef}
+        body={rightMason}
+        grips={(t) => {
+          if (t > LAY[0] - 0.2 && t < LAY[1] + 0.2) {
+            const b = BRICKS[brickFor(1, t)];
+            return { r: gripOn(trowel2.current, [-0.12, 0.05, 0], grip[2]), l: grip[3].set(b.x + 0.03, b.y + 0.045, -0.02) };
+          }
+          const pl = plumb.current;
+          if (pl?.visible && t < S[3] + 0.1) return { r: gripOn(pl, [-0.1, 0.01, 0], grip[2]) };
+          if (t > PLASTER[0] - 0.2 && t < PLASTER[1] + 0.2) return { r: gripOn(trowel.current, [0.12, 0.05, 0], grip[2]) };
+          return {};
+        }}
+      />
 
       {/* mortar pan (chatti) + brick stack beside the work */}
       <group position={[-1.75, 0, 0.55]}>

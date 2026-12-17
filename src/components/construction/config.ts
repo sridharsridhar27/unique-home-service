@@ -13,6 +13,7 @@ export const DURATIONS: Partial<Record<BuildId, [number, number, number, number]
   welding: [2.6, 3.6, 2.6, 3.4],
   demolition: [2.6, 3.8, 2.8, 2.6],
   renovation: [2.6, 2.8, 3.8, 3.6],
+  epoxy: [2.6, 2.6, 3.6, 3.0],
 };
 const FALLBACK: [number, number, number, number] = [2.5, 2.5, 2.5, 2.5];
 

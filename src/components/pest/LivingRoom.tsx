@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { STEP, goneAt, span, treatAt, type Clock, type V3 } from "./config";
 import { NORMAL_ONLY, UV_LAYER, useLayer } from "./layers";
 import { Blob, Box, Drops, radial, wood } from "./parts";
+import Crew from "./Crew";
+import { TERMITE_CREW, TERMITE_DROP_T } from "./crews";
 
 /*
  * Termite control — a living room with wooden woodwork.
@@ -277,10 +279,12 @@ export default function LivingRoom({ clockRef }: { clockRef: Clock }) {
         ))}
       </group>
       <Barrier clockRef={clockRef} />
-      {/* injection points at each spot */}
-      <Drops clockRef={clockRef} at={[-3.3, 0.55, -1.85]} on="wall" from={treatAt(0)} points={[[0, 0, 0], [0, 0, 0.22], [0, 0, -0.22]]} color="#5a4636" glow="#8ff3ff" size={0.022} />
-      <Drops clockRef={clockRef} at={[-1.75, 0.55, -1.975]} on="wall" from={treatAt(1)} points={[[-0.2, 0, 0], [0, 0, 0], [0.2, 0, 0]]} color="#5a4636" glow="#8ff3ff" size={0.022} />
+      {/* injection points at each spot — the door frame and wall ones as the sprayer's nozzle reaches them */}
+      <Drops clockRef={clockRef} at={[-3.3, 0.55, -1.85]} on="wall" from={TERMITE_DROP_T[0]} points={[[0, 0, 0], [0, 0, 0.22], [0, 0, -0.22]]} color="#5a4636" glow="#8ff3ff" size={0.022} />
+      <Drops clockRef={clockRef} at={[-1.75, 0.55, -1.975]} on="wall" from={TERMITE_DROP_T[1]} points={[[-0.2, 0, 0], [0, 0, 0], [0.2, 0, 0]]} color="#5a4636" glow="#8ff3ff" size={0.022} />
       <Drops clockRef={clockRef} at={[2.3, 0.07, -1.33]} on="wall" from={treatAt(2)} points={[[-0.3, 0, 0], [0, 0, 0], [0.3, 0, 0]]} color="#5a4636" glow="#8ff3ff" size={0.022} />
+      {/* the crew doing the work */}
+      <Crew clockRef={clockRef} members={TERMITE_CREW} />
     </>
   );
 }

@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { STEP, goneAt, span, treatAt as gelAt, type Clock, type V3 } from "./config";
 import { NORMAL_ONLY, UV_LAYER, useLayer } from "./layers";
 import { Box, radial, seeded, surfaceRot, tiles, type Surface } from "./parts";
+import Crew from "./Crew";
+import { KITCHEN_CREW } from "./crews";
 
 /*
  * Cockroach control — a small kitchen with three hiding spots:
@@ -359,6 +361,8 @@ export default function Kitchen({ clockRef }: { clockRef: Clock }) {
         ))}
       </group>
       <Traces clockRef={clockRef} />
+      {/* the crew doing the work */}
+      <Crew clockRef={clockRef} members={KITCHEN_CREW} />
     </>
   );
 }

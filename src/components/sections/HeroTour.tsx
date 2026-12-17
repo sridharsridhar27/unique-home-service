@@ -20,6 +20,7 @@ import {
   Wrench,
   Zap,
   type LucideProps,
+  Grid2x2,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { TOUR, TOUR_HOLD, stopDuration, type TourCategory } from "@/components/three/tour";
@@ -33,6 +34,7 @@ export const SERVICE_ICONS: Record<ServiceId, ComponentType<LucideProps>> = {
   waterTank: Droplets,
   sump: Waves,
   septic: Truck,
+  glassRoof: Grid2x2,
   electrical: Zap,
   plumbing: Wrench,
   acRo: AirVent,

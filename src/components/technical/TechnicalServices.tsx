@@ -7,6 +7,7 @@ import { Check, ChevronRight, Sparkles } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import Navbar from "@/components/layout/Navbar";
 import ContactDock from "@/components/layout/ContactDock";
+import Footer from "@/components/layout/Footer";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { SERVICE_ICON } from "@/components/services/icons";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -260,6 +261,7 @@ export default function TechnicalServices() {
           </div>
         </section>
       </main>
+      <Footer />
       <ContactDock />
     </>
   );

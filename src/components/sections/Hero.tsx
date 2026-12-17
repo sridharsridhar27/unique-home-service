@@ -3,12 +3,13 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLenis } from "lenis/react";
-import { ArrowDown, Check, Star } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Check, Star } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import HeroTour from "@/components/sections/HeroTour";
 import { TOUR, TOUR_HOLD, TOUR_INTRO, stopDuration } from "@/components/three/tour";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { GOOGLE_RATING, GOOGLE_REVIEWS_URL } from "@/lib/reviews";
 import { whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -113,16 +114,21 @@ export default function Hero() {
           {/* ── Top: badge + headline ── */}
           <div className="hero-copy relative z-10 [grid-area:top] lg:self-end short:self-end">
             <div key={lang}>
-              <div
-                className="hero-fade inline-flex items-center gap-2 rounded-full bg-cream-50/80 py-1 pl-1 pr-3.5 text-[12.5px] font-semibold text-ink shadow-soft ring-1 ring-brand-500/10 backdrop-blur sm:text-[13px]"
+              {/* rating badge → opens the business's reviews on Google */}
+              <a
+                href={GOOGLE_REVIEWS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-fade group inline-flex items-center gap-2 rounded-full bg-cream-50/80 py-1 pl-1 pr-3 text-[12.5px] font-semibold text-ink shadow-soft ring-1 ring-brand-500/10 backdrop-blur transition-[box-shadow,background-color] hover:bg-white hover:ring-brand-500/25 sm:text-[13px]"
                 style={d(250)}
               >
                 <span className="flex items-center gap-1 rounded-full bg-brand-500 px-2 py-1 leading-none text-cream-100">
                   <Star className="size-3.5 fill-cream-300 text-cream-300" />
-                  4.8
+                  {GOOGLE_RATING.score}
                 </span>
                 {t.hero.badge}
-              </div>
+                <ArrowUpRight className="size-3.5 text-sage-600 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </a>
 
               <h1
                 id="hero-title"
