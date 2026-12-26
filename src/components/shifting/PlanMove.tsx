@@ -50,7 +50,7 @@ export default function PlanMove({ cargo }: { cargo: ShiftId }) {
 
   const chip = (on: boolean) =>
     cn(
-      "rounded-xl px-3 py-2 text-[13px] font-semibold transition-all active:scale-[0.97] ta:text-[12px]",
+      "rounded-xl px-3 py-2 text-[13px] font-semibold outline-none transition-all focus-visible:ring-2 focus-visible:ring-sage-600/50 active:scale-[0.97] ta:text-[12px]",
       on ? "bg-brand-500 text-cream-100 shadow-glow" : "bg-cream-50 text-ink ring-1 ring-brand-500/12 hover:bg-cream-200/60"
     );
   const label = "text-[11px] font-bold uppercase tracking-[0.14em] text-sage-600 ta:text-[11.5px] ta:tracking-normal";
@@ -86,13 +86,13 @@ export default function PlanMove({ cargo }: { cargo: ShiftId }) {
         <div className="mt-2.5 grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
           <label className="relative block">
             <span className="sr-only">{pl.from}</span>
-            <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
+            <MapPin aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
             <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder={pl.fromPlaceholder} autoComplete="address-level2" className={input} />
           </label>
-          <ArrowRight className="mx-auto hidden size-4 text-ink-soft/50 sm:block" />
+          <ArrowRight aria-hidden className="mx-auto hidden size-4 text-ink-soft/50 sm:block" />
           <label className="relative block">
             <span className="sr-only">{pl.to}</span>
-            <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-brand-500" />
+            <MapPin aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-brand-500" />
             <input value={to} onChange={(e) => setTo(e.target.value)} placeholder={pl.toPlaceholder} autoComplete="address-level2" className={input} />
           </label>
         </div>
@@ -107,7 +107,7 @@ export default function PlanMove({ cargo }: { cargo: ShiftId }) {
         <div className="mt-2.5 grid gap-3 sm:grid-cols-[minmax(0,180px)_1fr]">
           <label className="relative block">
             <span className="sr-only">{pl.date}</span>
-            <CalendarDays className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
+            <CalendarDays aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
             <input
               type="date"
               value={date}
@@ -142,18 +142,19 @@ export default function PlanMove({ cargo }: { cargo: ShiftId }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-disabled={!ready}
+        aria-describedby={ready ? undefined : "plan-hint"}
         onClick={(e) => !ready && e.preventDefault()}
         className={cn(
-          "mt-6 flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-6 text-[14px] font-bold transition-all ta:text-[13px]",
+          "mt-6 flex min-h-12 items-center justify-center gap-2 rounded-2xl px-6 py-2 text-center text-[14px] font-bold leading-tight outline-none transition-all focus-visible:ring-2 focus-visible:ring-sage-600/50 focus-visible:ring-offset-2 ta:text-[13px]",
           ready
             ? "bg-brand-500 text-cream-100 shadow-glow hover:-translate-y-0.5 hover:bg-brand-600 active:scale-[0.98]"
             : "cursor-not-allowed bg-brand-500/30 text-cream-100"
         )}
       >
-        <FaWhatsapp className={cn("size-5", ready ? "text-whatsapp" : "text-cream-100/80")} />
+        <FaWhatsapp aria-hidden className={cn("size-5 shrink-0", ready ? "text-whatsapp" : "text-cream-100/80")} />
         {pl.send}
       </a>
-      {!ready && <p className="mt-2 text-center text-[12px] text-ink-soft ta:text-[11px]">{pl.hint}</p>}
+      {!ready && <p id="plan-hint" className="mt-2 text-center text-[12px] text-ink-soft ta:text-[11px]">{pl.hint}</p>}
     </div>
   );
 }

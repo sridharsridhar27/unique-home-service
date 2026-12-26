@@ -45,7 +45,7 @@ export const TOUR: TourStop[] = [
 ];
 
 export const TOUR_INTERVAL = 2000; // ms per stop
-export const TOUR_INTRO = 1700; // ms of the overview before the tour starts
+export const TOUR_INTRO = 1000; // ms of the overview (after the 3D home appears) before the tour starts
 export const TOUR_HOLD = 8000; // ms the tour waits after the visitor taps something
 
 /** how long a stop stays on screen */

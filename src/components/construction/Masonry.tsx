@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { backOut, lerp, span, timeline, type Clock, type V3 } from "./config";
@@ -365,12 +365,14 @@ export default function Masonry({ clockRef }: { clockRef: Clock }) {
     },
     [lines, labels]
   );
-  const bpMat = (i: number, base = 1) => ({
-    ref: (el: THREE.LineBasicMaterial | THREE.MeshBasicMaterial | null) => {
+  // ref callback for blueprint material i (its base opacity is kept in userData)
+  const bpMat = useCallback(
+    (i: number, base = 1) => (el: THREE.LineBasicMaterial | THREE.MeshBasicMaterial | null) => {
       bpMats.current[i] = el;
       if (el) el.userData.base = base;
     },
-  });
+    [],
+  );
 
   return (
     <group>
@@ -533,21 +535,21 @@ export default function Masonry({ clockRef }: { clockRef: Clock }) {
       {/* blueprint */}
       <group ref={blueprint}>
         <lineSegments geometry={lines.outline}>
-          <lineBasicMaterial {...bpMat(0)} color="#7fe3ff" transparent depthWrite={false} />
+          <lineBasicMaterial ref={bpMat(0)} color="#7fe3ff" transparent depthWrite={false} />
         </lineSegments>
         <lineSegments geometry={lines.courses}>
-          <lineBasicMaterial {...bpMat(1, 0.45)} color="#7fe3ff" transparent depthWrite={false} />
+          <lineBasicMaterial ref={bpMat(1, 0.45)} color="#7fe3ff" transparent depthWrite={false} />
         </lineSegments>
         <lineSegments geometry={lines.dims}>
-          <lineBasicMaterial {...bpMat(2, 0.9)} color="#a9ecff" transparent depthWrite={false} />
+          <lineBasicMaterial ref={bpMat(2, 0.9)} color="#a9ecff" transparent depthWrite={false} />
         </lineSegments>
         <mesh position={[0, 0.003, FRONT + 0.42]} rotation-x={-Math.PI / 2}>
           <planeGeometry args={[0.5, 0.125]} />
-          <meshBasicMaterial {...bpMat(3)} map={labels.len} transparent depthWrite={false} />
+          <meshBasicMaterial ref={bpMat(3)} map={labels.len} transparent depthWrite={false} />
         </mesh>
         <mesh position={[X0 - 0.34, WALL_H / 2, FRONT + 0.004]} rotation-z={Math.PI / 2}>
           <planeGeometry args={[0.5, 0.125]} />
-          <meshBasicMaterial {...bpMat(4)} map={labels.h} transparent depthWrite={false} />
+          <meshBasicMaterial ref={bpMat(4)} map={labels.h} transparent depthWrite={false} />
         </mesh>
       </group>
     </group>

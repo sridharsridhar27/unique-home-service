@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Float, Lightformer, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
@@ -207,13 +207,63 @@ type Props = {
   stopId: ServiceId | null;
   /** false while the hero is off-screen → rendering pauses */
   active: boolean;
+  /** called once the first frame is on screen (or right away when WebGL is unavailable) */
+  onReady?: () => void;
 };
+
+/**
+ * Compiles every shader before the first frame. compileAsync uses KHR_parallel_shader_compile,
+ * so the GPU driver compiles in the background instead of freezing the page on frame one.
+ * A timeout guards against drivers that never resolve.
+ */
+function Warmup({ onDone }: { onDone: () => void }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      onDone();
+    };
+    const timer = window.setTimeout(done, 1200);
+    gl.compileAsync(scene, camera).then(done, done);
+    return () => {
+      finished = true;
+      window.clearTimeout(timer);
+    };
+  }, [gl, scene, camera, onDone]);
+  return null;
+}
+
+/** Fires once, after the first rendered frame */
+function FirstFrame({ onFrame }: { onFrame: () => void }) {
+  const fired = useRef(false);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => invalidate(), [invalidate]); // also wakes "demand" mode (reduced motion)
+  useFrame(() => {
+    if (fired.current) return;
+    fired.current = true;
+    requestAnimationFrame(onFrame);
+  });
+  return null;
+}
 
 const THEME = "aqua" as const;
 
-export default function HeroScene({ progress, active, stopId }: Props) {
+export default function HeroScene({ progress, active, stopId, onReady }: Props) {
   const [env] = useState(detectEnv);
   const model = useRef<THREE.Group>(null);
+  const [compiled, setCompiled] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const markCompiled = useCallback(() => setCompiled(true), []);
+  const markVisible = useCallback(() => setVisible(true), []);
+
+  useEffect(() => {
+    if (visible || !env.webgl) onReady?.();
+    // onReady is a fresh arrow each render; only the visibility change matters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, env.webgl]);
+
   if (!env.webgl) return null;
 
   const isHigh = env.tier === "high";
@@ -224,7 +274,8 @@ export default function HeroScene({ progress, active, stopId }: Props) {
       flat
       shadows={isHigh ? "percentage" : false}
       dpr={isHigh ? [1, 2] : [1, 1.5]}
-      frameloop={env.reduced ? "demand" : active ? "always" : "never"}
+      frameloop={!compiled ? "never" : env.reduced ? "demand" : active ? "always" : "never"}
+      style={{ opacity: visible ? 1 : 0, transition: "opacity 450ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
       camera={{ fov: 30, near: 0.1, far: 60, position: [6.2, 4.4, 7.4] }}
       gl={{
         antialias: true,
@@ -308,6 +359,9 @@ export default function HeroScene({ progress, active, stopId }: Props) {
         resolution={isHigh ? 512 : 256}
         color={C.forest}
       />
+
+      <Warmup onDone={markCompiled} />
+      {compiled && <FirstFrame onFrame={markVisible} />}
     </Canvas>
   );
 }

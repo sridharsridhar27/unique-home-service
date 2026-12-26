@@ -1,25 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Sora, Manrope, Noto_Sans_Tamil } from "next/font/google";
+import { Sora, Bricolage_Grotesque, Instrument_Sans, Anek_Tamil } from "next/font/google";
 import SmoothScroll from "@/components/providers/SmoothScroll";
 import { LanguageProvider } from "@/components/providers/LanguageProvider";
 import "./globals.css";
 
+/** brand name ("Unique Home Service") — stays in Sora */
 const sora = Sora({
   subsets: ["latin"],
   variable: "--font-sora",
   display: "swap",
 });
 
-const manrope = Manrope({
+/** headings */
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-manrope",
+  variable: "--font-bricolage",
   display: "swap",
 });
 
-const notoTamil = Noto_Sans_Tamil({
-  subsets: ["tamil"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-tamil",
+/** body text */
+const instrument = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-instrument",
+  display: "swap",
+});
+
+/** Tamil — headings and body */
+const anekTamil = Anek_Tamil({
+  subsets: ["tamil", "latin"],
+  variable: "--font-anek-tamil",
   display: "swap",
 });
 
@@ -48,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${sora.variable} ${manrope.variable} ${notoTamil.variable}`}
+      className={`${sora.variable} ${bricolage.variable} ${instrument.variable} ${anekTamil.variable}`}
     >
       <body>
         <SmoothScroll>

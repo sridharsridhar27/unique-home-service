@@ -103,7 +103,8 @@ export default function Wordmark({ inverted = false, collapsed = false, classNam
           collapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
         )}
       >
-        <span className="overflow-hidden">
+        {/* clip only vertically (for the collapse); a long Tamil line may use the spare room on the right */}
+        <span className="overflow-x-visible overflow-y-clip">
           {/* key replays the word animation on language change and on every repeat sweep */}
           <span
             key={`${lang}-${cycle}`}
@@ -119,8 +120,8 @@ export default function Wordmark({ inverted = false, collapsed = false, classNam
             />
             <span
               className={cn(
-                "text-[9px] font-bold uppercase leading-[12px] tracking-[0.14em] sm:text-[10px] sm:leading-[14px]",
-                "ta:text-[10px] ta:font-semibold ta:normal-case ta:tracking-normal",
+                "text-[9px] font-bold uppercase leading-[12px] tracking-[0.1em] min-[360px]:tracking-[0.14em] sm:text-[10px] sm:leading-[14px]",
+                "ta:text-[8.5px] ta:font-semibold ta:normal-case ta:tracking-normal min-[360px]:ta:text-[9px] sm:ta:text-[10px]",
                 inverted ? "text-cream-100/70" : "text-ink-soft"
               )}
             >

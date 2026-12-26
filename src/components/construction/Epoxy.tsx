@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { clamp01, lerp, span, timeline, type Clock, type V3 } from "./config";
@@ -406,12 +406,14 @@ export default function Epoxy({ clockRef }: { clockRef: Clock }) {
     },
     [lines]
   );
-  const bpMat = (i: number, base = 1) => ({
-    ref: (el: THREE.LineBasicMaterial | THREE.MeshBasicMaterial | null) => {
+  // ref callback for blueprint material i (its base opacity is kept in userData)
+  const bpMat = useCallback(
+    (i: number, base = 1) => (el: THREE.LineBasicMaterial | THREE.MeshBasicMaterial | null) => {
       bpMats.current[i] = el;
       if (el) el.userData.base = base;
     },
-  });
+    [],
+  );
 
   /** a pole with grips, rising from a floor tool's head towards the man */
   const pole = (
@@ -688,18 +690,18 @@ export default function Epoxy({ clockRef }: { clockRef: Clock }) {
       {/* blueprint */}
       <group ref={blueprint}>
         <lineSegments geometry={lines.outline}>
-          <lineBasicMaterial {...bpMat(0)} color="#7fe3ff" transparent depthWrite={false} />
+          <lineBasicMaterial ref={bpMat(0)} color="#7fe3ff" transparent depthWrite={false} />
         </lineSegments>
         <lineSegments geometry={lines.dims}>
-          <lineBasicMaterial {...bpMat(1, 0.9)} color="#a9ecff" transparent depthWrite={false} />
+          <lineBasicMaterial ref={bpMat(1, 0.9)} color="#a9ecff" transparent depthWrite={false} />
         </lineSegments>
         <mesh position={[0, 0.031, -Z0 + 0.36]} rotation-x={-Math.PI / 2}>
           <planeGeometry args={[0.5, 0.125]} />
-          <meshBasicMaterial {...bpMat(2)} map={tex.w} transparent depthWrite={false} />
+          <meshBasicMaterial ref={bpMat(2)} map={tex.w} transparent depthWrite={false} />
         </mesh>
         <mesh position={[X0 - 0.36, 0.031, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
           <planeGeometry args={[0.5, 0.125]} />
-          <meshBasicMaterial {...bpMat(3)} map={tex.h} transparent depthWrite={false} />
+          <meshBasicMaterial ref={bpMat(3)} map={tex.h} transparent depthWrite={false} />
         </mesh>
       </group>
     </group>

@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import type { PestId } from "@/lib/site";
 
 /** Seconds into the 4-step loop (written by the autoplay clock, read inside useFrame). */
 export type Clock = RefObject<{ t: number }>;
@@ -30,3 +31,6 @@ export const goneAt = (spot: number) => STEP * 2 + spot * 0.75 + 0.4;
 /** when the pin over spot i appears (Detect) and turns safe (Treat) */
 export const foundAt = (spot: number) => STEP + spot * 0.75 + 0.4;
 export const safeAt = (spot: number) => STEP * 2 + spot * 0.75 + 0.9;
+
+/** how many hiding spots each scene reveals in Detect (0 = no number, e.g. "Ant trail & nest found") */
+export const FOUND: Record<PestId, number> = { cockroach: 5, termite: 3, bedbug: 6, ant: 0, snake: 1, mosquito: 3 };

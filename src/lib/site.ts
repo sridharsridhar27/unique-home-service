@@ -55,6 +55,8 @@ export const BUILD_PATH = "/services/construction";
 /** Dedicated page for the rental services */
 export const RENT_PATH = "/services/rental";
 
+export const GALLERY_PATH = "/gallery";
+
 export const EVENT_IDS = ["birthday", "wedding", "housewarming"] as const;
 export type EventId = (typeof EVENT_IDS)[number];
 export const EVENT_PATH = "/services/events";
@@ -65,14 +67,16 @@ export const whatsappLink = (message: string) =>
 
 /** Navbar items, in order: About · Cleaning · Technical · Shifting · Other Services · Gallery
  *  ("Other Services" groups Pest Control and Construction; on its own it scrolls to the home Services section) */
+/** Navbar items, in order: About · Cleaning · Technical · Shifting · Other Services · Gallery
+ *  ("Other Services" groups Pest Control and Construction; on its own it scrolls to the home Services section) */
 export type NavItem =
-  | { id: "about" | "gallery" | "more"; section: ScrollTarget }
-  | { id: "cleaning" | "technical" | "shifting"; href: string };
+  | { id: "about" | "more"; section: ScrollTarget }
+  | { id: "cleaning" | "technical" | "shifting" | "gallery"; href: string };
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: "about", section: "about" },
   { id: "cleaning", href: CLEANING_PATH },
   { id: "technical", href: TECH_PATH },
   { id: "shifting", href: SHIFT_PATH },
   { id: "more", section: "services" },
-  { id: "gallery", section: "gallery" },
+  { id: "gallery", href: GALLERY_PATH },
 ];

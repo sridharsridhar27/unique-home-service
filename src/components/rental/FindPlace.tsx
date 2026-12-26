@@ -46,7 +46,7 @@ export default function FindPlace({ type: initial }: { type: RentId }) {
 
   const chip = (on: boolean) =>
     cn(
-      "rounded-xl px-3 py-2 text-[13px] font-semibold transition-all active:scale-[0.97] ta:text-[12px]",
+      "rounded-xl px-3 py-2 text-[13px] font-semibold outline-none transition-all focus-visible:ring-2 focus-visible:ring-sage-600/50 active:scale-[0.97] ta:text-[12px]",
       on ? "bg-brand-500 text-cream-100 shadow-glow" : "bg-cream-50 text-ink ring-1 ring-brand-500/12 hover:bg-cream-200/60"
     );
   const label = "text-[11px] font-bold uppercase tracking-[0.14em] text-sage-600 ta:text-[11.5px] ta:tracking-normal";
@@ -69,7 +69,7 @@ export default function FindPlace({ type: initial }: { type: RentId }) {
             const Icon = RENT_ICON[id];
             return (
               <button key={id} type="button" aria-pressed={type === id} onClick={() => pick(id)} className={cn(chip(type === id), "flex items-center justify-center gap-1.5 px-2")}>
-                <Icon className="size-4 shrink-0" />
+                <Icon aria-hidden className="size-4 shrink-0" />
                 <span className="truncate">{items[id].label}</span>
               </button>
             );
@@ -95,12 +95,12 @@ export default function FindPlace({ type: initial }: { type: RentId }) {
         <div className="mt-2.5 grid gap-2.5 sm:grid-cols-[1.4fr_1fr]">
           <label className="relative block">
             <span className="sr-only">{f.area}</span>
-            <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
+            <MapPin aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
             <input value={area} onChange={(e) => setArea(e.target.value)} placeholder={f.areaPlaceholder} autoComplete="address-level2" className={input} />
           </label>
           <label className="relative block">
             <span className="sr-only">{f.budget}</span>
-            <IndianRupee className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
+            <IndianRupee aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
             <input value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={f.budgetPlaceholder} inputMode="numeric" className={input} />
           </label>
         </div>
@@ -114,7 +114,7 @@ export default function FindPlace({ type: initial }: { type: RentId }) {
         </legend>
         <label className="relative mt-2.5 block sm:max-w-[220px]">
           <span className="sr-only">{f.date}</span>
-          <CalendarDays className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
+          <CalendarDays aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
           <input
             type="date"
             value={date}
@@ -133,18 +133,19 @@ export default function FindPlace({ type: initial }: { type: RentId }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-disabled={!ready}
+        aria-describedby={ready ? undefined : "find-place-hint"}
         onClick={(e) => !ready && e.preventDefault()}
         className={cn(
-          "mt-6 flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-6 text-[14px] font-bold transition-all ta:text-[13px]",
+          "mt-6 flex min-h-12 items-center justify-center gap-2 rounded-2xl px-6 py-2 text-center text-[14px] font-bold leading-tight outline-none transition-all focus-visible:ring-2 focus-visible:ring-sage-600/50 focus-visible:ring-offset-2 ta:text-[13px]",
           ready
             ? "bg-brand-500 text-cream-100 shadow-glow hover:-translate-y-0.5 hover:bg-brand-600 active:scale-[0.98]"
             : "cursor-not-allowed bg-brand-500/30 text-cream-100"
         )}
       >
-        <FaWhatsapp className={cn("size-5", ready ? "text-whatsapp" : "text-cream-100/80")} />
+        <FaWhatsapp aria-hidden className={cn("size-5 shrink-0", ready ? "text-whatsapp" : "text-cream-100/80")} />
         {f.send}
       </a>
-      {!ready && <p className="mt-2 text-center text-[12px] text-ink-soft ta:text-[11px]">{f.hint}</p>}
+      {!ready && <p id="find-place-hint" className="mt-2 text-center text-[12px] text-ink-soft ta:text-[11px]">{f.hint}</p>}
     </div>
   );
 }

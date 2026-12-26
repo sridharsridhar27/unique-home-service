@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -62,25 +62,19 @@ function Env() {
   return null;
 }
 
-/** projects the plan and food tags, and fires the camera flashes, each frame */
-function Overlay({ clockRef, chips, flash }: { clockRef: Clock; chips: RefObject<(HTMLDivElement | null)[]>; flash: RefObject<HTMLDivElement | null> }) {
+/** Paints the HTML overlay each frame — owned by EventCanvas, which owns those elements */
+type PaintOverlay = (screen: readonly (readonly [number, number])[], t: number) => void;
+
+/** projects the plan and food tags onto the screen each frame and hands them to the owner */
+function Overlay({ clockRef, paint }: { clockRef: Clock; paint: PaintOverlay }) {
   const v = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera, size }) => {
     const t = clockRef.current?.t ?? 0;
-    TAGS.forEach((c, i) => {
-      const el = chips.current?.[i];
-      if (!el) return;
+    const screen = TAGS.map((c) => {
       v.set(...c.at).project(camera);
-      el.style.transform = `translate3d(${(((v.x + 1) / 2) * size.width).toFixed(1)}px, ${(((1 - v.y) / 2) * size.height).toFixed(1)}px, 0)`;
-      const on = t >= c.from && t < c.to ? "on" : "off";
-      if (el.dataset.s !== on) el.dataset.s = on;
+      return [((v.x + 1) / 2) * size.width, ((1 - v.y) / 2) * size.height] as const;
     });
-    // two quick flashes at the start of "Capture"
-    const f = flash.current;
-    if (f) {
-      const pulse = (at: number) => Math.max(0, 1 - Math.abs(t - at) / 0.12);
-      f.style.opacity = (Math.max(pulse(STARTS[3] + 0.45), pulse(STARTS[3] + 0.8)) * 0.85).toFixed(3);
-    }
+    paint(screen, t);
   });
   return null;
 }
@@ -101,6 +95,23 @@ export default function EventCanvas({
 }) {
   const chips = useRef<(HTMLDivElement | null)[]>([]);
   const flash = useRef<HTMLDivElement>(null);
+
+  // tags follow their spot in the hall and show during their step; two camera flashes at the start of "Capture"
+  const paint = useCallback<PaintOverlay>((screen, t) => {
+    TAGS.forEach((c, i) => {
+      const el = chips.current[i];
+      if (!el) return;
+      const [x, y] = screen[i];
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      const on = t >= c.from && t < c.to ? "on" : "off";
+      if (el.dataset.s !== on) el.dataset.s = on;
+    });
+    const f = flash.current;
+    if (f) {
+      const pulse = (at: number) => Math.max(0, 1 - Math.abs(t - at) / 0.12);
+      f.style.opacity = (Math.max(pulse(STARTS[3] + 0.45), pulse(STARTS[3] + 0.8)) * 0.85).toFixed(3);
+    }
+  }, []);
   return (
     <div className="absolute inset-0">
       <Canvas
@@ -128,7 +139,7 @@ export default function EventCanvas({
         />
         <Env />
         <Hall clockRef={clockRef} occasion={occasion} />
-        <Overlay clockRef={clockRef} chips={chips} flash={flash} />
+        <Overlay clockRef={clockRef} paint={paint} />
       </Canvas>
 
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

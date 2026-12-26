@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ComponentType, type CSSProperties } from "react";
+import { useMemo, useState, type ComponentType, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 /*
@@ -35,6 +35,9 @@ export default function WipeLayers({ id, Scene, sizes = "(min-width: 1024px) 60v
   const [loaded, setLoaded] = useState({ before: false, after: false });
   const [failed, setFailed] = useState(NO_PHOTOS.has(id));
   const ready = loaded.before && loaded.after && !failed;
+  // the illustrations are large SVGs: create them once so photo-load state changes don't re-render them
+  const cleanArt = useMemo(() => <Scene />, [Scene]);
+  const dirtyArt = useMemo(() => <Scene dirty />, [Scene]);
 
   const photo = (kind: "before" | "after") => (
     <Image
@@ -56,8 +59,9 @@ export default function WipeLayers({ id, Scene, sizes = "(min-width: 1024px) 60v
     <>
       {/* clean (after) */}
       <div className="absolute inset-0">
-        <div className={cn("absolute inset-0 transition-opacity duration-700", ready && "opacity-0")}>
-          <Scene />
+        {/* once the photos are in, the art fades out and stops painting (invisible) */}
+        <div className={cn("absolute inset-0 transition-[opacity,visibility] duration-700", ready && "invisible opacity-0")}>
+          {cleanArt}
         </div>
         {!failed && photo("after")}
         {/* once spotless: a light glint sweeps across the photo + sparkles twinkle */}
@@ -80,8 +84,8 @@ export default function WipeLayers({ id, Scene, sizes = "(min-width: 1024px) 60v
 
       {/* dirty (before), clipped by --wipe */}
       <div className="svc-dirty absolute inset-0">
-        <div className={cn("svc-dirty-art absolute inset-0 transition-opacity duration-700", ready && "opacity-0")}>
-          <Scene dirty />
+        <div className={cn("svc-dirty-art absolute inset-0 transition-[opacity,visibility] duration-700", ready && "invisible opacity-0")}>
+          {dirtyArt}
         </div>
         {!failed && photo("before")}
       </div>

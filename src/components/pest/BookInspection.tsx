@@ -64,7 +64,7 @@ export default function BookInspection({ pest }: { pest: PestId }) {
 
   const chip = (on: boolean) =>
     cn(
-      "rounded-xl px-3 py-2 text-[13px] font-semibold transition-all active:scale-[0.97] ta:text-[12px]",
+      "rounded-xl px-3 py-2 text-[13px] font-semibold outline-none transition-all focus-visible:ring-2 focus-visible:ring-sage-600/50 active:scale-[0.97] ta:text-[12px]",
       on ? "bg-brand-500 text-cream-100 shadow-glow" : "bg-cream-50 text-ink ring-1 ring-brand-500/12 hover:bg-cream-200/60"
     );
   const label = "text-[11px] font-bold uppercase tracking-[0.14em] text-sage-600 ta:text-[11.5px] ta:tracking-normal";
@@ -85,9 +85,9 @@ export default function BookInspection({ pest }: { pest: PestId }) {
           </div>
           <a
             href={`tel:${SITE.phone}`}
-            className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-cream-100 px-5 text-[14px] font-bold text-brand-500 transition-colors hover:bg-white ta:text-[12.5px]"
+            className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-cream-100 px-5 text-[14px] font-bold text-brand-500 outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-cream-100/70 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-500 ta:text-[12.5px]"
           >
-            <Phone className="size-4" />
+            <Phone aria-hidden className="size-4" />
             {f.call}
           </a>
         </div>
@@ -106,7 +106,7 @@ export default function BookInspection({ pest }: { pest: PestId }) {
             const on = pests.includes(id);
             return (
               <button key={id} type="button" aria-pressed={on} onClick={() => toggle(id)} className={cn(chip(on), "flex items-center justify-center gap-1.5 px-2")}>
-                <Icon className="size-4 shrink-0" />
+                <Icon aria-hidden className="size-4 shrink-0" />
                 <span className="truncate">{items[id].label}</span>
               </button>
             );
@@ -131,7 +131,7 @@ export default function BookInspection({ pest }: { pest: PestId }) {
                 onClick={() => pickPlace(i)}
                 className={cn(chip(place === i), "flex items-center gap-1.5 px-2.5 text-left leading-tight")}
               >
-                <Icon className="size-4 shrink-0" />
+                <Icon aria-hidden className="size-4 shrink-0" />
                 <span className="min-w-0">{o}</span>
               </button>
             );
@@ -142,7 +142,7 @@ export default function BookInspection({ pest }: { pest: PestId }) {
         {place === OTHER && (
           <label className="relative mt-2.5 block">
             <span className="sr-only">{f.other}</span>
-            <Building2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
+            <Building2 aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
             <input value={other} onChange={(e) => setOther(e.target.value)} placeholder={f.otherPlaceholder} className={input} />
           </label>
         )}
@@ -163,7 +163,7 @@ export default function BookInspection({ pest }: { pest: PestId }) {
 
         <label className="relative mt-3 block">
           <span className="sr-only">{f.area}</span>
-          <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
+          <MapPin aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
           <input value={area} onChange={(e) => setArea(e.target.value)} placeholder={f.areaPlaceholder} autoComplete="address-level2" className={input} />
         </label>
       </fieldset>
@@ -177,7 +177,7 @@ export default function BookInspection({ pest }: { pest: PestId }) {
         <div className="mt-2.5 grid gap-3 sm:grid-cols-[minmax(0,180px)_1fr]">
           <label className="relative block">
             <span className="sr-only">{f.date}</span>
-            <CalendarDays className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
+            <CalendarDays aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sage-600" />
             <input
               type="date"
               value={date}
@@ -204,18 +204,19 @@ export default function BookInspection({ pest }: { pest: PestId }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-disabled={!ready}
+        aria-describedby={ready ? undefined : "inspection-hint"}
         onClick={(e) => !ready && e.preventDefault()}
         className={cn(
-          "mt-6 flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-6 text-[14px] font-bold transition-all ta:text-[13px]",
+          "mt-6 flex min-h-12 items-center justify-center gap-2 rounded-2xl px-6 py-2 text-center text-[14px] font-bold leading-tight outline-none transition-all focus-visible:ring-2 focus-visible:ring-sage-600/50 focus-visible:ring-offset-2 ta:text-[13px]",
           ready
             ? "bg-brand-500 text-cream-100 shadow-glow hover:-translate-y-0.5 hover:bg-brand-600 active:scale-[0.98]"
             : "cursor-not-allowed bg-brand-500/30 text-cream-100"
         )}
       >
-        <FaWhatsapp className={cn("size-5", ready ? "text-whatsapp" : "text-cream-100/80")} />
+        <FaWhatsapp aria-hidden className={cn("size-5 shrink-0", ready ? "text-whatsapp" : "text-cream-100/80")} />
         {f.send}
       </a>
-      {!ready && <p className="mt-2 text-center text-[12px] text-ink-soft ta:text-[11px]">{f.hint}</p>}
+      {!ready && <p id="inspection-hint" className="mt-2 text-center text-[12px] text-ink-soft ta:text-[11px]">{f.hint}</p>}
     </div>
   );
 }

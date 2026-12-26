@@ -72,8 +72,8 @@ export default function Cctv({ clock, focus }: ModelProps) {
   const dvr = usePart("dvr", focus, clock, "#6b3a2a", "#2f6553");
   const power = usePart("power", focus, clock, "#6b4a2a", "#2b2b2b");
   const recLed = useStatusLed(clock, "#ff5a3c", "#5fd38d", true);
-  const noise = useMemo(makeNoise, []);
-  const live = useMemo(makeLive, []);
+  const noise = useMemo(() => makeNoise(), []);
+  const live = useMemo(() => makeLive(), []);
   const noiseMat = useRef<THREE.MeshBasicMaterial>(null);
   const liveMat = useRef<THREE.MeshBasicMaterial>(null);
   const beam = useRef<THREE.MeshBasicMaterial>(null);

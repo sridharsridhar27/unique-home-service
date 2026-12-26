@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useFBO } from "@react-three/drei";
 import * as THREE from "three";
@@ -103,16 +103,14 @@ function Rig({ tall, phone, desk }: { tall: boolean; phone: PhoneFrame; desk?: D
   return null;
 }
 
-type Overlay = {
-  pins: RefObject<(HTMLDivElement | null)[]>;
-  tag: RefObject<HTMLDivElement | null>;
-};
+/** Paints the HTML overlay (pins + lens tag) each frame — owned by LensCanvas, which owns those elements */
+type PaintOverlay = (spots: readonly (readonly [number, number])[], lens: { cx: number; cy: number; r: number }, t: number) => void;
 
-function LensPass({ clockRef, lensRef, overlay, tall, spotList }: { clockRef: Clock; lensRef: Lens; overlay: Overlay; tall: boolean; spotList: V3[] }) {
+function LensPass({ clockRef, lensRef, paintOverlay, tall, spotList }: { clockRef: Clock; lensRef: Lens; paintOverlay: PaintOverlay; tall: boolean; spotList: V3[] }) {
   const normal = useFBO({ samples: 4 });
   const uvT = useFBO({ samples: 4 });
   const comp = useRef<Comp | null>(null);
-  const state = useRef({ cx: -1, cy: 0, r: 0, pins: [] as string[] });
+  const state = useRef({ cx: -1, cy: 0, r: 0 });
   const v = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(
@@ -176,22 +174,8 @@ function LensPass({ clockRef, lensRef, overlay, tall, spotList }: { clockRef: Cl
     const target = base * span(t, 0, 0.45) * (1 - span(t, STEP * 3, STEP * 3 + 0.45));
     s.r = lerp(s.r, target, 1 - Math.exp(-dt * 10));
 
-    // ── pins over the hiding spots: found during Detect, safe once treated ──
-    overlay.pins.current?.forEach((el, i) => {
-      if (!el) return;
-      const [px, py] = spots[i] ?? [0, 0];
-      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
-      const st = t < foundAt(i) ? "off" : t < safeAt(i) ? "found" : "safe";
-      if (s.pins[i] !== st) {
-        s.pins[i] = st;
-        el.dataset.s = st;
-      }
-    });
-    const tag = overlay.tag.current;
-    if (tag) {
-      tag.style.transform = `translate3d(${s.cx.toFixed(1)}px, ${(s.cy - s.r - 12).toFixed(1)}px, 0)`;
-      tag.style.opacity = String(Math.min(1, Math.max(0, (s.r - 30) / 30)));
-    }
+    // ── pins over the hiding spots + the lens tag (HTML, painted by the owner) ──
+    paintOverlay(spots, s, t);
 
     // ── 1. the normal kitchen ──
     gl.setRenderTarget(normal);
@@ -249,8 +233,28 @@ export default function LensCanvas({
   lensLabel: string;
 }) {
   const pins = useRef<(HTMLDivElement | null)[]>([]);
+  const pinState = useRef<string[]>([]);
   const tag = useRef<HTMLDivElement>(null);
   const { Scene, spots, phone, desk } = SCENES[pest] ?? SCENES.cockroach!;
+
+  // pins: found during Detect, safe once treated · tag: rides on top of the lens
+  const paintOverlay = useCallback<PaintOverlay>((screenSpots, lens, t) => {
+    pins.current.forEach((el, i) => {
+      if (!el) return;
+      const [px, py] = screenSpots[i] ?? [0, 0];
+      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      const st = t < foundAt(i) ? "off" : t < safeAt(i) ? "found" : "safe";
+      if (pinState.current[i] !== st) {
+        pinState.current[i] = st;
+        el.dataset.s = st;
+      }
+    });
+    const el = tag.current;
+    if (el) {
+      el.style.transform = `translate3d(${lens.cx.toFixed(1)}px, ${(lens.cy - lens.r - 12).toFixed(1)}px, 0)`;
+      el.style.opacity = String(Math.min(1, Math.max(0, (lens.r - 30) / 30)));
+    }
+  }, []);
 
   return (
     <div className="absolute inset-0">
@@ -265,7 +269,7 @@ export default function LensCanvas({
         <hemisphereLight args={["#fffaf0", "#dfe8e0", 2.1]} />
         <directionalLight position={[3, 6, 6]} intensity={2.2} color="#fff4e2" />
         <Scene clockRef={clockRef} />
-        <LensPass clockRef={clockRef} lensRef={lensRef} overlay={{ pins, tag }} tall={tall} spotList={spots} />
+        <LensPass clockRef={clockRef} lensRef={lensRef} paintOverlay={paintOverlay} tall={tall} spotList={spots} />
       </Canvas>
 
       {/* pins over each hiding spot */}

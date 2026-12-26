@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /*
  * One repair "story" that loops while the service bay is on screen:
@@ -39,10 +39,20 @@ export function faultPulse(c: Clock, time: number) {
   return k * (0.55 + 0.45 * Math.sin(time * 9));
 }
 
-export function useBayTimeline(active: boolean) {
+/**
+ * Runs the story clock with requestAnimationFrame while `active`.
+ * `onFrame` (optional) is called on every frame with the clock, so HTML readouts can follow it
+ * in the same loop — one rAF for the whole bay instead of one per consumer.
+ * Only phase changes cause a React render.
+ */
+export function useBayTimeline(active: boolean, onFrame?: (clock: Clock, now: number) => void) {
   const clock = useRef<Clock>({ phase: 0, t: 0, p: 0 });
   const [phase, setPhase] = useState(0);
   const [run, setRun] = useState(0);
+  const frameCb = useRef(onFrame);
+  useEffect(() => {
+    frameCb.current = onFrame;
+  }, [onFrame]);
 
   useEffect(() => {
     if (!active) return;
@@ -50,19 +60,18 @@ export function useBayTimeline(active: boolean) {
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
       const c = clock.current;
       // reduced motion: jump straight to the finished result and stay there
       if (reduced) {
         if (c.phase !== 4) {
-          c.phase = 4;
-          c.t = DURATION[4];
-          c.p = 1;
+          clock.current = { phase: 4, t: DURATION[4], p: 1 };
           setPhase(4);
         }
+        frameCb.current?.(clock.current, now);
         return;
       }
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
       c.t += dt;
       c.p = Math.min(1, c.t / DURATION[c.phase]);
       if (c.t >= DURATION[c.phase]) {
@@ -71,6 +80,7 @@ export function useBayTimeline(active: boolean) {
         c.p = 0;
         setPhase(c.phase);
       }
+      frameCb.current?.(c, now);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -78,11 +88,11 @@ export function useBayTimeline(active: boolean) {
   }, [active, run]);
 
   /** start the story again (e.g. after picking a different problem) */
-  const restart = () => {
+  const restart = useCallback(() => {
     clock.current = { phase: 0, t: 0, p: 0 };
     setPhase(0);
     setRun((r) => r + 1);
-  };
+  }, []);
 
   return { clock, phase, restart };
 }

@@ -34,10 +34,10 @@
 }
 
 @theme inline {
-  --font-display: var(--font-sora);
+  --font-display: var(--font-bricolage);
   --font-brand: var(--font-sora);     /* brand name always stays in Sora */
-  --font-sans: var(--font-manrope);
-  --font-tamil: var(--font-noto-tamil);
+  --font-sans: var(--font-instrument);
+  --font-tamil: var(--font-anek-tamil);
 }
 
 @layer base {
@@ -51,7 +51,7 @@
     overscroll-behavior-y: none;
   }
   html[lang="ta"] body {
-    font-family: var(--font-tamil), var(--font-manrope), sans-serif;
+    font-family: var(--font-tamil), var(--font-instrument), sans-serif;
   }
   h1, h2, h3 {
     @apply font-display tracking-tight;
@@ -185,8 +185,8 @@ html[lang="ta"] h3 {
   to   { opacity: 1; transform: none; filter: blur(0); }
 }
 @keyframes hero-scene-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: none; }
+  from { transform: scale(0.97); }
+  to   { transform: none; }
 }
 
 /* each headline line rises out of its own mask */
@@ -208,7 +208,7 @@ html[lang="ta"] .hero-line {
   animation: hero-fade-up 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both calc(var(--d) * 1ms);
 }
 .hero-scene {
-  animation: hero-scene-in 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both calc(var(--d) * 1ms);
+  animation: hero-scene-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both calc(var(--d) * 1ms);
 }
 
 /* ───────── Hero service chips (3 at a time, swap every 3s) ───────── */
@@ -538,4 +538,23 @@ html[lang="ta"] .hero-line {
 @media (prefers-reduced-motion: reduce) {
   .rv-track { animation: none; }
   .rv-row { overflow-x: auto; mask-image: none; }
+}
+
+/* ── Performance: CSS animations inside a section freeze while it is off-screen (usePauseOffscreen) ── */
+.anim-paused,
+.anim-paused * {
+  animation-play-state: paused !important;
+}
+
+/* ── Contact dock: slides in shortly after load, pure CSS (no timer / re-render) ── */
+@keyframes dock-up {
+  from { transform: translateY(150%); }
+}
+@keyframes dock-pop {
+  from { transform: translateY(1.5rem); opacity: 0; }
+}
+.dock-enter-up { animation: dock-up 700ms cubic-bezier(0.22, 1, 0.36, 1) 800ms both; }
+.dock-enter-pop { animation: dock-pop 500ms cubic-bezier(0.22, 1, 0.36, 1) 800ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .dock-enter-up, .dock-enter-pop { animation: none; }
 }
