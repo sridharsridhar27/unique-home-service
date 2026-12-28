@@ -1,7 +1,7 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
+import SeoHeading from "@/components/services/shared/SeoHeading";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { BUILD_IDS } from "@/lib/site";
 
@@ -19,17 +19,13 @@ export default function BuildHero() {
 
       <div key={lang} className="mx-auto max-w-7xl px-4 pt-24 min-[360px]:px-5 sm:px-8 sm:pt-32 lg:pt-36">
         <Breadcrumb current={bx.eyebrow} className="bc-reveal" />
-        <span className="bc-reveal mt-6 inline-flex items-center gap-2 rounded-full bg-canvas px-3.5 py-1.5 text-[12px] font-bold uppercase tracking-[0.16em] text-sage-600 ring-1 ring-brand-500/10 ta:tracking-normal">
-          <Sparkles aria-hidden className="size-3.5" />
-          {bx.eyebrow} · {String(BUILD_IDS.length).padStart(2, "0")}
-        </span>
-        <h1
-          id="build-title"
-          className="mt-4 text-[clamp(2.1rem,9.4vw,4.75rem)] font-bold leading-[1.02] text-ink lg:text-[4rem] ta:text-[clamp(1.55rem,6.8vw,3.3rem)] ta:leading-[1.25] ta:lg:text-[2.8rem]"
-        >
+        {/* the page's main heading for search ("Construction and renovation in Tirupattur"), styled as the small badge */}
+        <SeoHeading id="build-title" text={bx.seo.h1} count={BUILD_IDS.length} className="bc-reveal" />
+        {/* the big creative line (visual title) */}
+        <p className="mt-4 font-display text-[clamp(2.1rem,9.4vw,4.75rem)] font-bold leading-[1.02] tracking-tight text-ink lg:text-[4rem] ta:text-[clamp(1.55rem,6.8vw,3.3rem)] ta:leading-[1.25] ta:lg:text-[2.8rem]">
           <span className="bc-reveal block">{bx.title[0]}</span>
           <span className="bc-reveal block text-sage-600">{bx.title[1]}</span>
-        </h1>
+        </p>
         <p className="bc-reveal mt-4 max-w-2xl text-[14.5px] leading-relaxed text-ink-soft sm:text-lg ta:text-[13.5px] ta:sm:text-base">{bx.subtitle}</p>
       </div>
     </section>

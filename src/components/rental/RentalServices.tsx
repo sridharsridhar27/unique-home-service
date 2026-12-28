@@ -16,6 +16,7 @@ import { RENT_IDS, type RentId } from "@/lib/site";
 import { DURATIONS, STARTS, TOTAL, stepAt } from "./config";
 import FindPlace from "./FindPlace";
 import RentHero from "./RentHero";
+import RentInfo from "./RentInfo";
 import RentStage from "./RentStage";
 
 /** Your needs · Shortlist · Visit · Move in (same timing for every kind of place) */
@@ -64,12 +65,14 @@ export default function RentalServices() {
         </div>
 
         {/* what's included + find me a place */}
-        <section className="bg-cream-50 pb-16 sm:pb-24">
+        <section className="bg-cream-50 pb-4 sm:pb-6">
           <div key={`${kind}-${lang}`} className="mx-auto grid max-w-6xl items-start gap-4 px-4 min-[360px]:px-5 sm:gap-6 sm:px-8 lg:grid-cols-[1fr_1.15fr]">
             <IncludedCard Icon={RENT_ICON[kind]} title={t.serviceNames[kind]} tagline={item.tagline} includedTitle={t.rent.includedTitle} points={item.points} />
             <FindPlace type={kind} />
           </div>
         </section>
+
+        <RentInfo />
       </main>
       <Footer />
       <ContactDock />

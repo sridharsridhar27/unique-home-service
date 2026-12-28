@@ -11,6 +11,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { BUILD_IDS, type BuildId } from "@/lib/site";
 import BuildHero from "./BuildHero";
+import BuildInfo from "./BuildInfo";
 import BuildStage from "./BuildStage";
 import { useBuildPlayer } from "./useBuildPlayer";
 import WorkDetails from "./WorkDetails";
@@ -62,11 +63,13 @@ export default function BuildServices() {
         </div>
 
         {/* what's included + talk to us */}
-        <section className="bg-cream-50 pb-16 sm:pb-24">
+        <section className="bg-cream-50 pb-4 sm:pb-6">
           <div key={`${work}-${lang}`} className="mx-auto grid max-w-6xl items-stretch gap-4 px-4 min-[360px]:px-5 sm:gap-6 sm:px-8 lg:grid-cols-[1.2fr_1fr]">
             <WorkDetails work={work} />
           </div>
         </section>
+
+        <BuildInfo />
       </main>
       <Footer />
       <ContactDock />

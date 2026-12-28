@@ -1,10 +1,11 @@
 "use client";
 
 import type { ComponentType, RefObject } from "react";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Check } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { SERVICE_IDS, serviceAnchor, whatsappLink } from "@/lib/site";
+import { SERVICE_IDS, cleaningPath, serviceAnchor, whatsappLink } from "@/lib/site";
 import type { CleaningId } from "./scenes";
 
 type Props = {
@@ -43,7 +44,17 @@ export default function WipeInfo({ id, index, Icon, percentRef }: Props) {
       </div>
 
       <h2 id={`${serviceAnchor(id)}-title`} className="mt-2.5 text-[22px] font-bold leading-tight text-ink sm:text-2xl lg:mt-4 lg:text-[2.1rem] lg:leading-[1.08] ta:text-[19px] ta:leading-snug ta:sm:text-[22px] lg:ta:text-[1.6rem] short:mt-1.5 short:text-lg">
-        {t.serviceNames[id]}
+        {/* the title opens the service's own page (more detail, FAQ) */}
+        <Link
+          href={cleaningPath(id)}
+          className="group/t inline rounded-md outline-none hover:text-brand-500 focus-visible:ring-2 focus-visible:ring-sage-600/50"
+        >
+          {t.serviceNames[id]}
+          <ArrowUpRight
+            aria-hidden
+            className="ml-1 inline size-[0.7em] -translate-y-[0.08em] text-sage-600 transition-transform group-hover/t:-translate-y-[0.2em] group-hover/t:translate-x-[0.1em] motion-reduce:transition-none"
+          />
+        </Link>
       </h2>
       <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-snug text-ink-soft sm:text-[15px] lg:mt-3 lg:line-clamp-none lg:max-w-md lg:text-[15.5px] lg:leading-relaxed ta:text-[12.5px] ta:sm:text-[14px] lg:ta:text-[14px] short:line-clamp-2 short:text-[12.5px]">
         {item.tagline}

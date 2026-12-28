@@ -11,7 +11,7 @@ function EventParts({ current, onPick }: { current: number; onPick: (i: number) 
   const { t } = useLanguage();
   const ex = t.event;
   return (
-    <section aria-labelledby="ev-parts" className="bg-cream-50 pb-16 sm:pb-24">
+    <section aria-labelledby="ev-parts" className="bg-cream-50 pb-4 sm:pb-6">
       <div className="mx-auto max-w-6xl px-4 min-[360px]:px-5 sm:px-8">
         <h2 id="ev-parts" className="text-[22px] font-bold leading-tight text-ink sm:text-[28px] ta:text-[19px] ta:sm:text-[23px]">
           {ex.servicesTitle}

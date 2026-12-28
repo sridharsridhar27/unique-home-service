@@ -234,13 +234,10 @@ export default function Worker({
               ))}
             </group>
           )}
-          {/* chest pocket */}
-          {!c.vest && !c.apron && (
-            <mesh position={[0.07, 0.3, 0.103]}>
-              <boxGeometry args={[0.07, 0.07, 0.006]} />
-              <meshStandardMaterial color={c.shirt} roughness={0.85} />
-            </mesh>
-          )}
+
+          {/* brand print: "UNIQUE" on the chest (hidden under the welder's apron) and across the back (on the vest for site workers) */}
+          {!c.apron && <ShirtPrint side="front" color={PRINT_ON_SHIRT} half={c.vest ? 0.4 : 0.52} />}
+          <ShirtPrint side="back" color={c.vest ? PRINT_ON_VEST : PRINT_ON_SHIRT} lift={c.vest ? 0.013 : 0.004} />
 
           {/* neck + head */}
           <mesh position={[0, 0.49, 0.005]}>
@@ -370,6 +367,62 @@ function Vest({ color }: { color: string }) {
         </mesh>
       ))}
     </group>
+  );
+}
+
+/* ───────────── brand print on the T-shirt ───────────── */
+
+const BRAND_TEXT = "UNIQUE";
+const PRINT_ON_SHIRT = "#f3efe2"; // cream on the dark uniform
+const PRINT_ON_VEST = "#173d32"; // brand green on the orange hi-vis vest
+
+/** one canvas texture per colour, shared by every worker on the page */
+const printTextures = new Map<string, THREE.CanvasTexture>();
+function printTexture(color: string) {
+  let tex = printTextures.get(color);
+  if (tex) return tex;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = '900 96px "Arial Black", "Segoe UI", Arial, sans-serif';
+  if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "6px";
+  // shrink to fit the strip if the fallback font is wider
+  const w = ctx.measureText(BRAND_TEXT).width;
+  if (w > 480) ctx.font = `900 ${Math.floor((96 * 480) / w)}px "Arial Black", "Segoe UI", Arial, sans-serif`;
+  ctx.fillText(BRAND_TEXT, 256, 68);
+  tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  printTextures.set(color, tex);
+  return tex;
+}
+
+/**
+ * The word printed on the shirt: a thin curved strip that follows the torso (same shape, flattened front to back),
+ * sitting just above the fabric: across the chest, and larger across the back between the shoulder blades.
+ */
+function ShirtPrint({ side, color, lift = 0.004, half: halfIn }: { side: "front" | "back"; color: string; lift?: number; half?: number }) {
+  const front = side === "front";
+  // torso radius at the print's height (from TORSO_PROFILE), plus a hair so it sits on top of the fabric
+  const y = 0.29;
+  const h = front ? 0.064 : 0.07;
+  const rBottom = 0.162 + lift;
+  const rTop = 0.172 + lift;
+  const half = halfIn ?? 0.52; // half the strip's width, in radians round the body (narrower in a vest's front opening)
+  const geo = useMemo(
+    () => new THREE.CylinderGeometry(rTop, rBottom, h, 24, 1, true, (front ? 0 : Math.PI) - half, half * 2),
+    [rTop, rBottom, h, front, half]
+  );
+  useEffect(() => () => geo.dispose(), [geo]);
+  const map = useMemo(() => printTexture(color), [color]);
+  return (
+    <mesh geometry={geo} position={[0, y, 0]} scale={[1, 1, 0.64]} renderOrder={1}>
+      <meshStandardMaterial map={map} transparent alphaTest={0.35} roughness={0.85} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+    </mesh>
   );
 }
 

@@ -111,7 +111,8 @@ export default function Navbar() {
                   glass && "min-[380px]:h-9 sm:h-10",
                 )}
               />
-              <Wordmark collapsed={glass} />
+              {/* the tagline stays visible after scrolling too */}
+              <Wordmark />
             </Link>
 
             {/* ── Desktop links (≥ 1280px) ── */}

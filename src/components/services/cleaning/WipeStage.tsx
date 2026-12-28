@@ -18,7 +18,7 @@ const DRIPS = [0, 1, 2, 3];
 
 /** Clean room under a dirty room, split by the squeegee; the handle drags the split */
 export default function WipeStage({ id, Scene, stageRef, handleRef, handleProps }: Props) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const s = t.services;
   const name = t.serviceNames[id];
 
@@ -29,7 +29,15 @@ export default function WipeStage({ id, Scene, stageRef, handleRef, handleProps 
       aria-label={`${name} — ${s.before} / ${s.after}`}
       className="relative h-[clamp(230px,64vw,420px)] select-none overflow-hidden rounded-[20px] bg-cream-200 sm:rounded-[24px] lg:h-full short:h-full short:min-h-[260px]"
     >
-      <WipeLayers id={id} Scene={Scene} />
+      <WipeLayers
+        id={id}
+        Scene={Scene}
+        alt={
+          lang === "en"
+            ? { before: `${name} in Tirupattur — before cleaning`, after: `${name} in Tirupattur — after cleaning` }
+            : { before: `${name} — ${s.before}`, after: `${name} — ${s.after}` }
+        }
+      />
 
       {/* Before / After tags */}
       <span className="svc-after pointer-events-none absolute left-3 top-3 rounded-full bg-brand-500/90 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-cream-100 backdrop-blur ta:tracking-normal">

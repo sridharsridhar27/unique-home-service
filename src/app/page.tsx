@@ -1,5 +1,4 @@
-"use client";
-
+import { pageMetadata } from "@/lib/seo";
 import Navbar from "@/components/layout/Navbar";
 import ContactDock from "@/components/layout/ContactDock";
 import Footer from "@/components/layout/Footer";
@@ -8,6 +7,13 @@ import Services from "@/components/sections/Services";
 import About from "@/components/sections/About";
 import Reviews from "@/components/sections/Reviews";
 import Gallery from "@/components/sections/Gallery";
+
+export const metadata = pageMetadata({
+  title: "Unique Home Service | Professional Cleaning Services in Tirupattur",
+  description:
+    "House, bathroom, garden, water tank, sump and septic tank cleaning in Tirupattur, Jolarpet, Vaniyambadi, Ambur, Uthangarai, Mathur, Pochampalli, Harur, Bargur, Dharmapuri and Krishnagiri. Open 7 days, 8 AM – 9 PM.",
+  path: "/",
+});
 
 export default function Home() {
   return (

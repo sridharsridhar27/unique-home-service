@@ -1,12 +1,27 @@
-import type { Metadata } from "next";
 import RentalServices from "@/components/rental/RentalServices";
+import JsonLd from "@/components/seo/JsonLd";
+import { en } from "@/content/en";
+import { breadcrumbJsonLd, categoryAt, faqJsonLd, pageMetadata, serviceJsonLd } from "@/lib/seo";
+import { RENT_PATH as PATH } from "@/lib/site";
+import { joinAreas } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Rental Services in Tirupattur — Commercial, Office & House Rentals | Unique Home Service",
-  description:
-    "Looking for a shop, an office or a house to rent? Tell us what you need — Unique Home Service searches, shortlists the places that fit and takes you to see them.",
-};
+const DESCRIPTION =
+  "Looking for a house, shop or office for rent in Tirupattur or nearby towns? Tell us the area, size and budget; we shortlist the places that fit and take you to see them.";
+
+export const metadata = pageMetadata({
+  title: "House, Shop & Office for Rent in Tirupattur | We Find the Place for You",
+  description: DESCRIPTION,
+  path: PATH,
+});
+
+/** the FAQ exactly as shown on the page (English) */
+const FAQ = en.rent.seo.faq.map(({ q, a }) => ({ q, a: a.replace("{areas}", joinAreas(en.footer.areaList, "en")) }));
 
 export default function RentalPage() {
-  return <RentalServices />;
+  return (
+    <>
+      <JsonLd data={[serviceJsonLd(PATH, DESCRIPTION), breadcrumbJsonLd(PATH, categoryAt(PATH).name), faqJsonLd(FAQ)]} />
+      <RentalServices />
+    </>
+  );
 }

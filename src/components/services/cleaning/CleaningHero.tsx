@@ -1,8 +1,8 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { SERVICE_ICON } from "@/components/services/icons";
+import SeoHeading from "@/components/services/shared/SeoHeading";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { SERVICE_IDS, serviceAnchor } from "@/lib/site";
 
@@ -24,17 +24,13 @@ export default function CleaningHero() {
       <div key={lang} className="mx-auto max-w-7xl px-4 pt-24 min-[360px]:px-5 sm:px-8 sm:pt-32 lg:pt-36">
         <Breadcrumb current={t.menu.cleaningTitle} className="cp-reveal" />
 
-        <span className="cp-reveal mt-6 inline-flex items-center gap-2 rounded-full bg-canvas px-3.5 py-1.5 text-[12px] font-bold uppercase tracking-[0.16em] text-sage-600 ring-1 ring-brand-500/10 ta:tracking-normal">
-          <Sparkles aria-hidden className="size-3.5" />
-          {s.eyebrow} · {pad(SERVICE_IDS.length)}
-        </span>
-        <h1
-          id="cleaning-title"
-          className="mt-4 text-[clamp(2.2rem,10vw,5rem)] font-bold leading-[1] text-ink ta:text-[clamp(1.7rem,7.6vw,3.6rem)] ta:leading-[1.25]"
-        >
+        {/* the page's main heading for search ("Cleaning services in Tirupattur"), styled as the small badge */}
+        <SeoHeading id="cleaning-title" text={s.seo.h1} count={SERVICE_IDS.length} className="cp-reveal" />
+        {/* the big creative line (visual title) */}
+        <p className="mt-4 font-display text-[clamp(2.2rem,10vw,5rem)] font-bold leading-[1] tracking-tight text-ink ta:text-[clamp(1.7rem,7.6vw,3.6rem)] ta:leading-[1.25]">
           <span className="cp-reveal block">{s.title[0]}</span>
           <span className="cp-reveal block text-sage-600">{s.title[1]}</span>
-        </h1>
+        </p>
         <p className="cp-reveal mt-4 max-w-xl text-[14.5px] leading-relaxed text-ink-soft sm:text-lg ta:text-[13.5px] ta:sm:text-base">{s.subtitle}</p>
 
         {/* jump to a service — swipe row on phones, wraps from sm */}

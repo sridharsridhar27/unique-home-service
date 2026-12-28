@@ -8,6 +8,7 @@ import { SERVICE_ICON } from "@/components/services/icons";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { SERVICE_IDS } from "@/lib/site";
 import CleaningHero from "./CleaningHero";
+import CleaningInfo from "./CleaningInfo";
 import PageCta from "./PageCta";
 import { SCENES, type CleaningId } from "./scenes";
 import WipeCard from "./WipeCard";
@@ -40,6 +41,7 @@ export default function CleaningServices() {
           ))}
         </div>
 
+        <CleaningInfo />
         <PageCta />
       </main>
       <Footer />

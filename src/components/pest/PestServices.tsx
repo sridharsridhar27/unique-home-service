@@ -11,6 +11,7 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import BookInspection from "./BookInspection";
 import PestDetails from "./PestDetails";
 import PestHero from "./PestHero";
+import PestInfo from "./PestInfo";
 import PestStage from "./PestStage";
 import { usePestPlayer } from "./usePestPlayer";
 import { usePestSelection } from "./usePestSelection";
@@ -51,12 +52,14 @@ export default function PestServices() {
         </div>
 
         {/* what's included + book an inspection */}
-        <section className="bg-cream-50 pb-16 sm:pb-24">
+        <section className="bg-cream-50 pb-4 sm:pb-6">
           <div key={`${pest}-${lang}`} className="mx-auto grid max-w-6xl items-start gap-4 px-4 min-[360px]:px-5 sm:gap-6 sm:px-8 lg:grid-cols-[1fr_1.15fr]">
             <PestDetails pest={pest} />
             <BookInspection pest={pest} />
           </div>
         </section>
+
+        <PestInfo />
       </main>
       <Footer />
       <ContactDock />

@@ -11,6 +11,7 @@ import ServiceBay from "./ServiceBay";
 import ServiceDetails from "./ServiceDetails";
 import ServicePicker from "./ServicePicker";
 import TechHero from "./TechHero";
+import TechInfo from "./TechInfo";
 import { useTechSelection } from "./useTechSelection";
 
 /*
@@ -41,7 +42,7 @@ export default function TechnicalServices() {
     <>
       <Navbar />
       <main id="top" className="pb-24 md:pb-0">
-        <section ref={sectionRef} aria-labelledby="tech-title" className="relative isolate overflow-x-clip bg-cream-50 pb-16 sm:pb-24">
+        <section ref={sectionRef} aria-labelledby="tech-title" className="relative isolate overflow-x-clip bg-cream-50 pb-4 sm:pb-6">
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
             <div className="absolute -left-40 -top-20 size-[460px] rounded-full bg-[radial-gradient(closest-side,rgb(199_217_203/0.8),transparent)] lg:size-[680px]" />
             <div className="absolute inset-0 bg-[radial-gradient(rgb(23_61_50/0.06)_1px,transparent_1px)] bg-size-[24px_24px] mask-[radial-gradient(ellipse_at_30%_10%,black,transparent_60%)]" />
@@ -60,6 +61,8 @@ export default function TechnicalServices() {
             </div>
           </div>
         </section>
+
+        <TechInfo />
       </main>
       <Footer />
       <ContactDock />

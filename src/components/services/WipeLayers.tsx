@@ -29,9 +29,11 @@ type Props = {
   Scene: ComponentType<{ dirty?: boolean }>;
   /** responsive image sizes hint for next/image */
   sizes?: string;
+  /** describe the photos for search engines and screen readers; leave out where the preview is decorative */
+  alt?: { before: string; after: string };
 };
 
-export default function WipeLayers({ id, Scene, sizes = "(min-width: 1024px) 60vw, 100vw" }: Props) {
+export default function WipeLayers({ id, Scene, sizes = "(min-width: 1024px) 60vw, 100vw", alt }: Props) {
   const [loaded, setLoaded] = useState({ before: false, after: false });
   const [failed, setFailed] = useState(NO_PHOTOS.has(id));
   const ready = loaded.before && loaded.after && !failed;
@@ -42,7 +44,7 @@ export default function WipeLayers({ id, Scene, sizes = "(min-width: 1024px) 60v
   const photo = (kind: "before" | "after") => (
     <Image
       src={photoPath(id, kind)}
-      alt=""
+      alt={alt?.[kind] ?? ""}
       fill
       draggable={false}
       sizes={sizes}

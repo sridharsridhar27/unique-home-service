@@ -6,7 +6,7 @@ import { BUILD_PATH, CLEANING_PATH, EVENT_PATH, PEST_PATH, RENT_PATH, SHIFT_PATH
 export const JUSTDIAL_URL =
   "https://www.justdial.com/Tirupattur/Unique-Home-Service-Near-By-Idbi-Bank-Tirupattur/9999PX416-X416-250220063337-M5S1_BZDET/reviews";
 export const JUSTDIAL_RATING = { score: 4.8, count: 209 };
-export const INSTAGRAM_URL = "https://www.instagram.com/uniquehomeservice_tiruppattur/";
+export const INSTAGRAM_URL = "https://www.instagram.com/uniquehomeservices/";
 
 /** the shop on Google Maps (Pudupet Rd, near IDBI Bank) */
 export const MAP_EMBED =

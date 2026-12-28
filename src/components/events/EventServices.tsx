@@ -17,6 +17,7 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { EVENT_IDS, type EventId } from "@/lib/site";
 import { DURATIONS, STARTS, TOTAL, stepAt } from "./config";
 import EventHero from "./EventHero";
+import EventInfo from "./EventInfo";
 import EventParts from "./EventParts";
 import EventStage from "./EventStage";
 
@@ -95,6 +96,8 @@ export default function EventServices() {
         </section>
 
         <EventParts current={step} onPick={showPart} />
+
+        <EventInfo />
       </main>
       <Footer />
       <ContactDock />

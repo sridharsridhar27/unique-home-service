@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { ArrowDown, ArrowUpRight, Check, Star } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/providers/LanguageProvider";
@@ -8,6 +8,26 @@ import { useScrollTo } from "@/hooks/useScrollTo";
 import { GOOGLE_RATING, GOOGLE_REVIEWS_URL } from "@/lib/reviews";
 import { whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
+
+/**
+ * The subtitle with every service-area name (the footer's "We serve" list, so both stay in sync) picked out in bold green.
+ * Works for Tamil too: a name followed by a case ending (கிருஷ்ணகிரியில்) highlights the name part.
+ */
+function withPlaces(text: string, places: readonly string[]): ReactNode {
+  if (!places.length) return text;
+  const escape = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // longest first, so a name inside a longer one never wins
+  const re = new RegExp(`(${[...places].sort((a, b) => b.length - a.length).map(escape).join("|")})`, "g");
+  return text.split(re).map((part, i) =>
+    i % 2 === 1 ? (
+      <strong key={i} className="font-semibold text-brand-500">
+        {part}
+      </strong>
+    ) : (
+      part
+    )
+  );
+}
 
 /** CSS entrance-animation delay (ms), read by .hero-fade / .hero-line in globals.css */
 const delay = (ms: number) => ({ "--d": ms }) as CSSProperties;
@@ -66,6 +86,7 @@ export function HeroHeadline() {
 /** Subtitle + buttons + trust points (grid area "bottom") */
 export function HeroDetails() {
   const { t, lang } = useLanguage();
+  const subtitle = useMemo(() => withPlaces(t.hero.subtitle, t.footer.areaList), [t]);
   const scrollTo = useScrollTo();
 
   return (
@@ -75,7 +96,7 @@ export function HeroDetails() {
           className="hero-fade max-w-xl text-[14px] leading-relaxed text-ink-soft min-[360px]:text-[14.5px] sm:text-base lg:mt-5 lg:text-lg ta:text-[13px] ta:sm:text-[15px] short:mt-2 short:line-clamp-3 short:text-[13px]"
           style={delay(760)}
         >
-          {t.hero.subtitle}
+          {subtitle}
         </p>
 
         <div className="hero-fade mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 lg:mt-7 short:mt-3" style={delay(900)}>

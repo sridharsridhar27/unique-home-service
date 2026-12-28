@@ -11,6 +11,7 @@ import CargoDetails from "./CargoDetails";
 import MoveStage from "./MoveStage";
 import PlanMove from "./PlanMove";
 import ShiftHero from "./ShiftHero";
+import ShiftInfo from "./ShiftInfo";
 import { useMovePlayer } from "./useMovePlayer";
 import { useShiftSelection } from "./useShiftSelection";
 
@@ -49,12 +50,14 @@ export default function ShiftingServices() {
         </div>
 
         {/* what's included + plan my move */}
-        <section className="bg-cream-50 pb-16 sm:pb-24">
+        <section className="bg-cream-50 pb-4 sm:pb-6">
           <div key={`${cargo}-${lang}`} className="mx-auto grid max-w-6xl items-start gap-4 px-4 min-[360px]:px-5 sm:gap-6 sm:px-8 lg:grid-cols-[1fr_1.15fr]">
             <CargoDetails cargo={cargo} />
             <PlanMove cargo={cargo} />
           </div>
         </section>
+
+        <ShiftInfo />
       </main>
       <Footer />
       <ContactDock />
