@@ -8,6 +8,9 @@ export const JUSTDIAL_URL =
 export const JUSTDIAL_RATING = { score: 4.8, count: 209 };
 export const INSTAGRAM_URL = "https://www.instagram.com/uniquehomeservices/";
 
+/** website credit in the footer's bottom row */
+export const DEVELOPER = { name: "Sridhar S", url: "https://sridhar-s-portfolio.vercel.app" };
+
 /** the shop on Google Maps (Pudupet Rd, near IDBI Bank) */
 export const MAP_EMBED =
   "https://maps.google.com/maps?q=Unique%20Home%20Service%2C%20Pudupet%20Rd%2C%20Tirupathur%2C%20Tamil%20Nadu%20635601&z=16&hl=en&output=embed";

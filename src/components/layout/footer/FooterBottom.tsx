@@ -2,14 +2,14 @@
 
 import { useCallback } from "react";
 import { useLenis } from "lenis/react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { FaInstagram } from "react-icons/fa";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { FOCUS, INSTAGRAM_URL } from "./config";
+import { DEVELOPER, FOCUS, INSTAGRAM_URL } from "./config";
 
-/** Areas we serve, then © · Instagram · Back to top */
+/** Areas we serve, then © + website credit · Instagram · Back to top */
 export default function FooterBottom({ year }: { year: number | null }) {
   const { t } = useLanguage();
   const f = t.footer;
@@ -38,9 +38,27 @@ export default function FooterBottom({ year }: { year: number | null }) {
       </div>
 
       <div className="mt-8 flex flex-col-reverse items-center justify-between gap-4 border-t border-cream-300/15 pt-6 text-[12.5px] text-cream-100/60 sm:flex-row ta:text-[12px]">
-        <p className="text-center sm:text-left">
-          © {year ?? ""} {SITE.name}. {f.rights}
-        </p>
+        <div className="space-y-1.5 text-center sm:text-left">
+          <p>
+            © {year ?? ""} {SITE.name}. {f.rights}
+          </p>
+          <p className="text-cream-100/50">
+            {f.credit}{" "}
+            <a
+              href={DEVELOPER.url}
+              target="_blank"
+              rel="noopener"
+              aria-label={f.creditLink}
+              className={cn(
+                "inline-flex items-center gap-0.5 rounded font-semibold text-cream-100/75 underline-offset-4 transition-colors hover:text-cream-100 hover:underline",
+                FOCUS
+              )}
+            >
+              {DEVELOPER.name}
+              <ArrowUpRight aria-hidden className="size-3.5" />
+            </a>
+          </p>
+        </div>
         <a
           href={INSTAGRAM_URL}
           target="_blank"

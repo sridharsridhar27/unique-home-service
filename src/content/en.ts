@@ -1998,6 +1998,8 @@ export const en = {
     areas: "We serve",
     areaList: ["Tirupattur", "Jolarpet", "Yelagiri", "Vaniyambadi", "Ambur", "Uthangarai", "Mathur", "Pochampalli", "Harur", "Bargur", "Dharmapuri", "Krishnagiri"],
     rights: "All rights reserved.",
+    credit: "Designed & developed by",
+    creditLink: "Sridhar S — opens in a new tab",
     backToTop: "Back to top",
   },
   info: {
