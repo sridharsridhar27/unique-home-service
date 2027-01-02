@@ -37,7 +37,7 @@
   --font-display: var(--font-bricolage);
   --font-brand: var(--font-sora);     /* brand name always stays in Sora */
   --font-sans: var(--font-instrument);
-  --font-tamil: var(--font-anek-tamil);
+  --font-tamil: var(--font-anek-tamil), var(--font-anek-tamil-latin);
 }
 
 @layer base {

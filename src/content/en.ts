@@ -32,7 +32,7 @@ export const en = {
     badge: "200+ Google reviews",
     title: ["Every home need.", "One trusted team."],
     subtitle:
-      "Cleaning, technical repairs, home shifting, pest control, construction, rentals and event decoration — all from one local team, across Tirupattur, Jolarpet, Vaniyambadi, Ambur, Uthangarai, Mathur, Pochampalli, Harur, Bargur, Dharmapuri and Krishnagiri.",
+      "Cleaning, technical repairs, home shifting, pest control, construction, rentals and event decoration — all from one local team, across Tirupattur, Jolarpet, Yelagiri, Vaniyambadi, Ambur, Uthangarai, Mathur, Pochampalli, Harur, Bargur, Dharmapuri and Krishnagiri.",
     ctaPrimary: "Book on WhatsApp",
     ctaSecondary: "Explore services",
     trust: ["On-time arrival", "Clear pricing upfront", "Neat, careful work"],
@@ -1996,7 +1996,7 @@ export const en = {
     services: "Services",
     directions: "Get directions",
     areas: "We serve",
-    areaList: ["Tirupattur", "Jolarpet", "Vaniyambadi", "Ambur", "Uthangarai", "Mathur", "Pochampalli", "Harur", "Bargur", "Dharmapuri", "Krishnagiri"],
+    areaList: ["Tirupattur", "Jolarpet", "Yelagiri", "Vaniyambadi", "Ambur", "Uthangarai", "Mathur", "Pochampalli", "Harur", "Bargur", "Dharmapuri", "Krishnagiri"],
     rights: "All rights reserved.",
     backToTop: "Back to top",
   },

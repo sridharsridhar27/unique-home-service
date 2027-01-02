@@ -4,7 +4,7 @@ import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { GALLERY_PATH as PATH } from "@/lib/site";
 
 const DESCRIPTION =
-  "Before and after photos of our cleaning, repair, pest control and construction work in Tirupattur, Jolarpet, Vaniyambadi, Ambur, Uthangarai, Mathur, Pochampalli, Harur, Bargur, Dharmapuri and Krishnagiri.";
+  "Before and after photos of our cleaning, repair, pest control and construction work in Tirupattur, Jolarpet, Yelagiri, Vaniyambadi, Ambur, Uthangarai, Mathur, Pochampalli, Harur, Bargur, Dharmapuri and Krishnagiri.";
 
 export const metadata = pageMetadata({
   title: "Before & After Gallery | Unique Home Service, Tirupattur",
